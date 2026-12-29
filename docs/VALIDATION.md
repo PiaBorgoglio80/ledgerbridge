@@ -30,8 +30,21 @@ The run includes screenshots and test reports as the `test-reports` artifact.
 
 The initial v0.2 browser job failed on an exact Swagger heading selector that also contained the API version; the test was corrected and rerun successfully. The latency values in the original concurrency artifact are illustrative only, not a capacity measurement.
 
-## Security refresh — pending verification
+## Security refresh — validated
 
-The dependency and container findings block publication; the candidate moves to an open-source-supported Spring Boot 4.2.1 line with matching springdoc 3.3.1, Jackson 3 and Tomcat 11.0.30, uses Ubuntu Noble's Java 21 runtime with OS package updates, and changes CI to fail on high/critical application-image findings. Reference: [Spring's advisory](https://spring.io/security/cve-2026-59414/) and [Spring Boot 4.2.1 release](https://spring.io/blog/2026/12/17/spring-boot-4-2-1-available-now/). These changes must pass the full regression suite and a fresh scan before a public demo is considered. No security sign-off is implied.
+The dependency and container findings blocked publication; the candidate moved to an open-source-supported Spring Boot 4.2.1 line with matching springdoc 3.3.1, Jackson 3 and Tomcat 11.0.30, uses Ubuntu Noble's Java 21 runtime with OS package updates, and changes CI to fail on high/critical application-image findings. Reference: [Spring's advisory](https://spring.io/security/cve-2026-59414/) and [Spring Boot 4.2.1 release](https://spring.io/blog/2026/12/17/spring-boot-4-2-1-available-now/). [CI run 52546494149](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52546494149), runtime commit `6b0de895219b4b7b90b8bb0622ac003b03c9d679`, was rerun against the upgraded dependencies and fresh Docker image:
+
+| Gate | Observed result |
+| --- | --- |
+| Maven, Java 21, PostgreSQL 16 | 14/14 tests passed (12 integration, 2 unit), zero failures/errors/skips |
+| Docker Compose | Fresh build, healthy API, non-root process |
+| Chromium | Desktop/mobile guide, sandbox, Swagger and replay passed |
+| HTTP concurrency | 25 accepted / 5 insufficient funds; 12 identical requests → one posting, 11 replays |
+| Reconciliation | 28 postings, zero mismatched accounts, net zero; customer USD 9.00, recipient USD 101.00 |
+| Trivy HIGH/CRITICAL gate | 0 findings in the Ubuntu 24.04 runtime and application JAR; enforced (exit code 1 on findings) |
+
+The source image scan covers the application image, not a deployed infrastructure or the separate PostgreSQL service image. It is a point-in-time known-vulnerability scan, not a security certification. The CI artifact contains the raw scan, concurrency report, and real screenshots. [Sandbox screenshot](screenshots/ledgerbridge-sandbox.png) records the upgraded, successfully tested build. The documentation-only follow-up does not change the tested runtime.
+
+Publication remains pending owner review, hosting configuration, and a smoke test in the deployed environment.
 
 Cloud hosting, independently reviewed security, regulatory compliance and production capacity are not verified.

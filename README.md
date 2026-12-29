@@ -2,9 +2,11 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** private review candidate. The v0.2 functional build passed all automated checks; image vulnerability findings block public launch. A Spring Boot 4.2 security refresh is being validated. Not a production banking system.
+**Status:** private v0.2 review candidate. Spring Boot 4.2.1; 14 automated tests passed, real Docker/Chromium/concurrency checks passed, and the application-image scan detected zero high or critical findings at build time. Public deployment is pending review. Not a production banking system.
 
-[See the tested v0.2 walkthrough screenshots and validation artifacts](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52545165755) (GitHub sign-in and repository access required during private review).
+![LedgerBridge sandbox: real ledger replay and reconciled fictional balances in the tested v0.2 build](docs/screenshots/ledgerbridge-sandbox.png)
+
+[See the final review-build validation artifacts](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52546494149) (GitHub sign-in and repository access required during private review).
 
 ## What it demonstrates
 
