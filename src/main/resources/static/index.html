@@ -31,6 +31,7 @@
       </article>
     </section>
     <div class="layout">
+      <div class="guide-col">
       <section class="panel guide">
         <div class="panel-head"><div><h2>Guided walkthrough</h2><p id="guide-caption">Eight operations. One real ledger.</p></div><span id="progress" class="progress-label">0 / 8</span></div>
         <div class="guide-actions"><button id="auto-demo" type="button"><span aria-hidden="true">▷</span> Run guided demo</button><span id="auto-hint">Or complete each step manually.</span></div>
@@ -47,6 +48,16 @@
         </ol>
         <div class="guide-footer"><button id="reset" class="secondary" disabled type="button">Restart walkthrough</button><span id="session-expiry">No active workspace</span></div>
       </section>
+      <section class="panel tools">
+        <div><h2>For technical reviewers</h2><p>Open Swagger and authorize a temporary role to inspect responses directly.</p></div>
+        <div class="tool-actions"><a class="secondary link-button" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger ↗</a><button id="copycustomer" class="secondary" disabled type="button">Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled type="button">Copy reviewer JWT</button></div>
+        <nav id="section-links" class="section-links" aria-label="Explore completed walkthrough" hidden>
+          <a href="#sandbox-heading"><span>Transaction sandbox<small>Run a custom transfer or retry safely.</small></span><span aria-hidden="true">↗</span></a>
+          <a href="#report-heading"><span>Transaction report<small>Inspect the ledger and export CSV.</small></span><span aria-hidden="true">↗</span></a>
+          <a href="#operations-heading"><span>Service diagnostics<small>Check API health and request timings.</small></span><span aria-hidden="true">↗</span></a>
+        </nav>
+      </section>
+      </div>
       <div class="detail-col">
         <section class="panel ledger">
           <div class="panel-head"><div><h2>Transaction ledger</h2><p>Every posting has two equal, opposite entries.</p></div><span class="live-indicator"><span class="dot"></span> Live data</span></div>
@@ -67,7 +78,7 @@
           <div id="pane-requests" class="tab-pane" role="tabpanel" aria-labelledby="tab-requests" tabindex="0" hidden><div id="activity" role="log" aria-live="polite" class="activity"><p class="empty">API calls will appear here. Credentials are never included.</p></div></div>
         </section>
         <section class="panel sandbox" id="sandbox" hidden>
-          <div class="panel-head"><div><h2>Transaction sandbox</h2><p>Make your own simulated movement. The same API and guardrails apply.</p></div></div>
+          <div class="panel-head"><div><h2 id="sandbox-heading" tabindex="-1">Transaction sandbox</h2><p>Make your own simulated movement. The same API and guardrails apply.</p></div></div>
           <form id="transaction-form" class="transaction-form">
             <label>Operation<select id="operation"><option value="transfer">Transfer to recipient</option><option value="deposit">Simulated deposit</option></select></label>
             <label>Amount (USD)<input id="amount" inputmode="decimal" type="text" value="25.00" autocomplete="off" required aria-describedby="amount-hint"><small id="amount-hint">From $0.01 to $10,000.00</small></label>
@@ -82,11 +93,11 @@
           <p id="sandbox-result" class="sandbox-result" role="status">Complete a movement to see its outcome.</p>
           <div class="sandbox-footer"><button id="refresh-balances" class="secondary" type="button">Refresh balances</button><span id="balance-freshness">No balance refresh yet</span></div>
         </section>
-        <section class="panel tools"><div><h2>For technical reviewers</h2><p>Open Swagger and authorize a temporary role to inspect responses directly.</p></div><div class="tool-actions"><a class="secondary link-button" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger ↗</a><button id="copycustomer" class="secondary" disabled type="button">Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled type="button">Copy reviewer JWT</button></div></section>
+
       </div>
     </div>
     <section class="panel operations" aria-labelledby="operations-heading">
-      <div class="panel-head"><div><h2 id="operations-heading">Service diagnostics</h2><p>Live health check and measurements from this browser session.</p></div><button class="secondary" id="refresh-health" type="button">Check health</button></div>
+      <div class="panel-head"><div><h2 id="operations-heading" tabindex="-1">Service diagnostics</h2><p>Live health check and measurements from this browser session.</p></div><button class="secondary" id="refresh-health" type="button">Check health</button></div>
       <div class="diagnostics-grid">
         <div><span>API &amp; database health</span><strong id="health-state">Checking…</strong><small id="health-detail">Checking the health endpoint.</small></div>
         <div><span>Latest API response</span><strong id="last-latency">—</strong><small id="last-http">No banking request yet.</small></div>

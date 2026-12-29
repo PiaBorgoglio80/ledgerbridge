@@ -17,6 +17,10 @@ with sync_playwright() as p:
     page.goto(BASE)
     expect(page.get_by_role("heading", name="Follow the money.")).to_be_visible()
     page.screenshot(path=str(OUT / "01-start.png"), full_page=True)
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("link",name="Skip to main content")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#main-content")).to_be_focused()
     for i, step in enumerate(STEPS):
         button = page.get_by_role("button", name=step, exact=True)
         expect(button).to_be_enabled(timeout=20000)
@@ -33,6 +37,13 @@ with sync_playwright() as p:
     expect(page.locator("#recipient-balance")).to_have_text("$75.00")
     expect(page.locator("#reconcile-state")).to_have_text("Balanced")
     expect(page.locator("#reconcile-detail")).to_have_text("2 postings · 0 mismatched accounts")
+    expect(page.get_by_role("button",name="Walkthrough complete")).to_be_disabled()
+    expect(page.locator("#section-links")).to_be_visible()
+    page.get_by_role("link",name="Transaction report",exact=False).click()
+    expect(page).to_have_url(BASE+"/#report-heading")
+    expect(page.locator("#report-heading")).to_be_in_viewport()
+    page.get_by_role("link",name="Transaction sandbox",exact=False).click()
+    expect(page.locator("#sandbox-heading")).to_be_in_viewport()
     expect(page.locator("#audit")).to_contain_text("TRANSFER_POSTED")
     expect(page.locator("#activity")).to_contain_text('"replayed": true')
     expect(page.locator("#activity")).not_to_contain_text('"accessToken"')
@@ -71,6 +82,7 @@ with sync_playwright() as p:
     expect(page.locator("#sandbox-result")).to_contain_text("Replay confirmed", timeout=20000)
     expect(page.locator("#customer-balance")).to_have_text("$150.00")
     expect(page.locator("#reconcile-detail")).to_have_text("3 postings · 0 mismatched accounts")
+    page.evaluate("window.scrollTo(0,0)")
     page.screenshot(path=str(OUT / "03-sandbox.png"), full_page=True)
     # The API commits a real transfer; the browser deliberately loses only its response.
     received=[]
@@ -148,6 +160,10 @@ with sync_playwright() as p:
     expect(mobile.locator("#report-matches")).to_have_text("2 of 2 postings")
     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile results overflow"
     expect(mobile.locator("#reconcile-state")).to_have_text("Balanced")
+    expect(mobile.locator("#section-links")).to_be_visible()
+    mobile.get_by_role("link",name="Service diagnostics",exact=False).click()
+    expect(mobile.locator("#operations-heading")).to_be_in_viewport()
+    mobile.evaluate("window.scrollTo(0,0)")
     mobile.screenshot(path=str(OUT / "04-mobile.png"), full_page=True)
     mobile.get_by_role("button", name="Restart walkthrough").click()
     expect(mobile.locator("#progress")).to_have_text("0 / 8", timeout=20000)

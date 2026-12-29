@@ -72,12 +72,13 @@ function sync(){
   });
   $("progress").textContent=step+" / 8";$("progress-bar").value=step;
   $("auto-demo").disabled=step===8||Boolean(expired())||(!autoLoopActive&&(locked||reportBusy))||(autoLoopActive&&!autoRunning);
-  $("auto-demo").textContent=autoLoopActive?(autoRunning?"Pause guided demo":"Pausing…"):(step===0?"Run guided demo":"Continue guided demo");
-  $("auto-hint").textContent=autoLoopActive?"Running real API operations.":"Or complete each step manually.";
+  $("auto-demo").textContent=autoLoopActive?(autoRunning?"Pause guided demo":"Pausing…"):(step===8?"Walkthrough complete":step===0?"Run guided demo":"Continue guided demo");
+  $("auto-hint").textContent=autoLoopActive?"Running real API operations.":step===8?"Explore the sandbox or transaction report.":"Or complete each step manually.";
   $("reset").disabled=unavailable||!session;
   for(const id of ["copycustomer","copyreviewer"])$(id).disabled=unavailable||!session||Boolean(expired());
   $("sandbox").hidden=step!==8;
   $("report-panel").hidden=step!==8;
+  $("section-links").hidden=step!==8;
   $("submit-transaction").disabled=Boolean(unavailable||step!==8||uncertainCustom||expired());
   $("retry-transaction").disabled=Boolean(unavailable||!lastCustom||step!==8||expired());
   $("operation").disabled=Boolean(unavailable||uncertainCustom||expired());
