@@ -52,3 +52,7 @@ Cloud hosting, independently reviewed security, regulatory compliance and produc
 ## V0.3 review candidate
 
 The next release adds reviewer reporting/export, bounded request telemetry, one-click walkthrough, explicit unknown-outcome recovery, deeper authorization and rollback tests, database restart verification, automated accessibility and a live-browser demo video. Run the full CI pipeline to record actual results; new checks are not claimed passed until the exact runtime commit is validated.
+
+### First v0.3 run
+
+[CI run 52551240783](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52551240783), runtime commit `ccfe595007b8ad1048f90611d8617bd0f0994d21`: 19/19 Maven tests (17 integration, 2 unit), container, browser, report search/export, 30-request concurrency and post-commit lost-response replay, database outage/recovery and high/critical image scan all passed. The outage returned HTTP 503, recovered to HTTP 200, then replayed one posting with unchanged reconciliation. The actual demo video was recorded. Automated accessibility found two insufficient-contrast button transition states on the completed desktop page; this prevented the full gate from passing. The next commit removes background-color interpolation and adds separate migration/runtime database privileges. Those changes require fresh CI verification.

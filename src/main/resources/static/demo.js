@@ -345,7 +345,7 @@ async function loadReport(filters){
   try{
     const report=await request("GET",reportPath(filters),"reviewer");
     activeFilters={...filters};reportLoaded=true;showReport(report);
-    reportMessage("Totals cover the entire workspace. The table and CSV use the selected filters.");
+    reportMessage("Totals cover the entire workspace. CSV reads a fresh snapshot using the applied filters.");
     return true;
   }catch(error){reportLoaded=false;reportMessage("Report unavailable. "+error.message+" — refresh to retry.",true);return false;}
   finally{reportBusy=false;sync();}

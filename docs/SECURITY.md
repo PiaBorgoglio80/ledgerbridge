@@ -28,3 +28,7 @@ The project is not financial, accounting, security or regulatory advice. All bal
 - API responses, including report errors and exports, are marked no-store. Error contracts use stable codes and request IDs instead of database messages or stack traces. A retryable 503 includes Retry-After.
 - Global metrics endpoints are not accessible to demo customers or reviewers. HTTP metrics use bounded route templates, method and status class, while request logs exclude payloads, credentials, queries and raw dynamic paths. Browser-level diagnostics are explicitly not system-wide performance metrics.
 - Loss of an HTTP response is an ambiguous outcome, so the browser requires replay using the original key. A confirmed mutation and an unsuccessful read refresh are separate outcomes.
+
+## Database privilege separation
+
+The disposable Compose stack provisions a dedicated login with no DDL, superuser, role-creation, database-creation or migration-history access. A one-shot Flyway process migrates with the owner password and exits; the HTTP API has only the runtime password and Flyway is disabled. Runtime UPDATE grants are limited to necessary columns; posting and audit history cannot be updated or truncated by the runtime role. The expiry cleanup still requires DELETE, guarded by the history trigger. Database privileges complement workspace scope and do not implement row-level security: a compromised SQL runtime capable of arbitrary queries could still read other demo workspaces or manipulate expiry. This is not production-grade tenant isolation.

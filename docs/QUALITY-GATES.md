@@ -8,7 +8,7 @@ The target is demonstrable correctness, not a numerical rating or a production-b
 | Access | Authenticated server-side roles, audience/issuer/expiry, workspace isolation, bounded input/admission and clear error contracts |
 | Database | Versioned migrations, row locking, posting semantics guard, append-only active history, expired demo cleanup |
 | Browser | Eight real guide steps, custom transfer and failed transfer, replay, audit/ledger/request inspection, reset, mobile, Swagger |
-| Container | Build/start real Compose on fresh PostgreSQL, health endpoint, non-root app process |
+| Container | Build/start real Compose on fresh PostgreSQL, health endpoint, non-root app process, separate migration and restricted runtime database roles |
 | Concurrency | Controlled local burst, successful/failing transfers, identical retries, exact final balances, zero mismatches |
 | Dependencies | Enforce high/critical application-image scan, document and review findings before public launch |
 | Reporting | Reviewer-only JSON/CSV; stable snapshot; filter/export equivalence under no intervening write; no cross-workspace data; exact minor units |

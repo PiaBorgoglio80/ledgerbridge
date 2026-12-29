@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_PASSWORD: local-ci-disposable-db-password
+      APP_DATABASE_PASSWORD: local-ci-disposable-runtime-password
       JWT_SECRET: local-ci-disposable-signing-key-at-least-32-bytes
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +55,18 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8080/actuator/health
           test "$(docker compose exec -T api id -u)" != 0
+          test "$(docker compose exec -T api printenv DATABASE_USER)" = ledgerbridge_app
+          test "$(docker compose exec -T postgres psql -U ledgerbridge -d ledgerbridge -At -v ON_ERROR_STOP=1 -c "
+            SELECT NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
+              AND NOT has_schema_privilege('ledgerbridge_app','public','CREATE')
+              AND NOT has_table_privilege('ledgerbridge_app','postings','UPDATE,TRUNCATE')
+              AND NOT has_table_privilege('ledgerbridge_app','audit_entries','UPDATE,TRUNCATE')
+              AND NOT has_table_privilege('ledgerbridge_app','flyway_schema_history','SELECT')
+              AND has_table_privilege('ledgerbridge_app','ledger_entries','SELECT')
+              AND has_column_privilege('ledgerbridge_app','accounts','balance_minor','UPDATE')
+              AND NOT has_column_privilege('ledgerbridge_app','accounts','id','UPDATE')
+            FROM pg_roles WHERE rolname='ledgerbridge_app';")" = t
+          echo "Runtime database permissions verified: no schema ownership, history modification or migration access."
       - name: Install Chromium and accessibility tooling
         id: chromium
         run: |

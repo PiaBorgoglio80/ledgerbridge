@@ -62,3 +62,7 @@ The reporting controller uses the same server-side reviewer identity and workspa
 The HTTP layer records request IDs, durations, registered route templates and status classes in Micrometer and structured logs. No token, body, query string, raw dynamic path, or workspace ID is used as a metric dimension. The public health response is intentionally minimal; process-wide metrics are not exposed to demo users. See [operations](OPERATIONS.md).
 
 A database outage returns a retryable 503 with correlation ID. A late database constraint failure rolls back the complete financial transaction and returns a sanitized 500; either result is handled conservatively by the browser. If a response is lost after commit, an identical retry returns the original posting. A known successful write followed by a failed refresh is shown as confirmed but potentially stale, not as a failed transaction.
+
+## Migration and runtime identities
+
+The Compose deployment uses a short-lived Flyway migration process with schema-owner credentials, followed by the HTTP application with a restricted runtime login. The application does not receive the owner credential. SQL grants enumerate the allowed objects and constrain updates to the required mutable columns, while history protections and workspace-scoped queries remain separate layers. The integration test database uses an owner intentionally for fault injection; the actual Compose stack verifies the non-owner role and exercises the API under it.

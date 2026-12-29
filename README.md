@@ -17,7 +17,7 @@ A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated 
 - Integer minor units, atomic transaction boundaries, no negative customer balance, and immutable-by-API balanced postings.
 - Idempotent financial operations, replay detection and conflict handling.
 - Audit records committed alongside business changes; reconciliation against ledger entries.
-- Flyway-managed PostgreSQL schema, Swagger/OpenAPI, Docker Compose, and integration tests.
+- Flyway-managed PostgreSQL schema, dedicated migration process, restricted runtime SQL privileges, Swagger/OpenAPI, Docker Compose, and integration tests.
 - Manual and one-click guided walkthroughs that call the same real HTTP endpoints.
 - Reviewer-scoped reporting: consistent workspace totals, filters, reference search and CSV export.
 - Request correlation, bounded-cardinality Micrometer timers, structured completion logs and health diagnostics.
@@ -42,7 +42,7 @@ A modular backend is intentional: keeping balances, postings, and audit within a
 
 ## Run locally
 
-Prerequisites: Docker with Compose v2. Copy the local environment example and supply a random database password and a signing secret containing at least 32 bytes. Never commit credentials.
+Prerequisites: Docker with Compose v2. Copy the local environment example and supply two distinct random database passwords (schema owner and restricted runtime) and a signing secret containing at least 32 bytes. Never commit credentials.
 
 ```bash
 cp .env.example .env
@@ -54,7 +54,7 @@ docker compose up --build
 - Swagger explorer: http://localhost:8080/swagger-ui.html
 - Health: http://localhost:8080/actuator/health
 
-Compose enables disposable demonstration sessions. Each has fictional customer, recipient and reviewer roles, private accounts and a short lifetime. The guide keeps temporary credentials in memory only, hides them from the activity console and closes the workspace when restarted. API access requires an actual role-scoped bearer token. Outside the demo profile, provisioning and real financial integrations are intentionally unavailable.
+Compose separates the one-shot Flyway migration process from the non-owner runtime database role. Compose enables disposable demonstration sessions. Each has fictional customer, recipient and reviewer roles, private accounts and a short lifetime. The guide keeps temporary credentials in memory only, hides them from the activity console and closes the workspace when restarted. API access requires an actual role-scoped bearer token. Outside the demo profile, provisioning and real financial integrations are intentionally unavailable.
 
 ## Example workflow
 
