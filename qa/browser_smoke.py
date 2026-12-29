@@ -78,7 +78,8 @@ with sync_playwright() as p:
     # Swagger must still load under the CSP.
     swagger=browser.new_page()
     swagger.goto(BASE+"/swagger-ui.html")
-    expect(swagger.get_by_text("LedgerBridge Digital Banking API",exact=True)).to_be_visible(timeout=20000)
+    expect(swagger.get_by_role("heading",name="LedgerBridge Digital Banking API",exact=False)).to_be_visible(timeout=20000)
+    expect(swagger.get_by_role("button",name="Authorize",exact=True)).to_be_visible()
     browser.close()
 
 print("Browser passed: 8 guided steps, posting visualization, sandbox rejection/success/replay, credential redaction, tabs, revocation, mobile, Swagger.")
