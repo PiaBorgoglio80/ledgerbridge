@@ -80,7 +80,10 @@ function sync(){
   $("report-panel").hidden=step!==8;
   $("submit-transaction").disabled=Boolean(unavailable||step!==8||uncertainCustom||expired());
   $("retry-transaction").disabled=Boolean(unavailable||!lastCustom||step!==8||expired());
-  $("operation").disabled=unavailable;$("amount").disabled=unavailable;
+  $("operation").disabled=Boolean(unavailable||uncertainCustom||expired());
+  $("amount").disabled=Boolean(unavailable||uncertainCustom||expired());
+  $("refresh-balances").disabled=Boolean(unavailable||expired()||step!==8);
+  renderLastOperation();
   for(const id of ["report-kind","report-query","apply-report","refresh-report"])$(id).disabled=Boolean(unavailable||expired()||step!==8);
   $("export-report").disabled=Boolean(unavailable||expired()||!reportLoaded||step!==8||!filtersMatch());
   if(step===8)$("guide-caption").textContent="Walkthrough complete. Explore the transaction sandbox.";
@@ -117,6 +120,12 @@ async function balances(){
   $("account-ref").textContent=owner.length?short(owner[0].id):"••••";
   $("recipient-balance").textContent=recipient.length?money(recipient[0].balanceMinor):"—";
   $("recipient-state").textContent="Simulated USD account";
+  $("balance-freshness").textContent="Balances read "+new Date().toISOString().slice(11,19)+" UTC";
+  $("balance-freshness").classList.remove("stale");
+}
+function staleBalances(){
+  $("balance-freshness").textContent="Balances may be stale — refresh";
+  $("balance-freshness").classList.add("stale");
 }
 function accountName(id,posting,debit){
   if(account&&id===account.id)return "Customer";
@@ -196,7 +205,7 @@ async function movement(operation,amount,key){
   // Mutation success is separate from a failing refresh. The original key is never lost.
   showPosting(result.posting,result.replayed);selectTab("ledger");
   try{await balances();await insights(true);return {...result,refreshed:true};}
-  catch(error){return {...result,refreshed:false,refreshError:error.message};}
+  catch(error){staleBalances();return {...result,refreshed:false,refreshError:error.message};}
 }
 async function run(i,automatic=false){
   if(locked||reportBusy||step!==i||expired()||(autoLoopActive&&!automatic))return false;
@@ -241,7 +250,7 @@ $("auto-demo").addEventListener("click",async()=>{
     }
   }finally{
     autoRunning=false;autoLoopActive=false;sync();
-    if(step===8)$("amount").focus();
+    if(step===8)$("amount").focus({preventScroll:true});
   }
 });
 function clearLocal(){
@@ -255,6 +264,8 @@ function clearLocal(){
   $("guide-caption").textContent="Eight operations. One real ledger.";$("activity").replaceChildren();$("request-count").textContent="0";
   const p=document.createElement("p");p.className="empty";p.textContent="API calls will appear here. Credentials are never included.";$("activity").append(p);
   renderPostings([]);renderAudit([]);$("sandbox-result").textContent="Complete a movement to see its outcome.";
+  $("amount").value="25.00";$("amount").removeAttribute("aria-invalid");$("operation").value="transfer";
+  $("balance-freshness").textContent="No balance refresh yet";$("balance-freshness").classList.remove("stale");
   $("report-kind").value="ALL";$("report-query").value="";clearReport();
   $("session-requests").textContent="0";$("session-errors").textContent="0 unsuccessful responses";$("last-latency").textContent="—";$("last-http").textContent="No banking request yet.";
   expiry();selectTab("ledger");
@@ -271,32 +282,63 @@ function parseAmount(value){
   const [whole,part=""]=value.trim().split(".");const cents=Number(whole)*100+Number(part.padEnd(2,"0"));
   return cents>=1&&cents<=1000000?cents:null;
 }
+function renderLastOperation(){
+  const panel=$("last-operation");panel.hidden=!lastCustom;
+  if(!lastCustom)return;
+  panel.dataset.state=lastCustom.state;
+  $("operation-title").textContent=human(lastCustom.operation)+" · "+money(lastCustom.amount);
+  $("operation-key").textContent="Idempotency key: "+lastCustom.key;
+  $("operation-state").textContent=({pending:"Pending",confirmed:"Confirmed",unknown:"Outcome unknown",rejected:"Rejected"})[lastCustom.state];
+  $("operation-help").textContent=({
+    pending:"Awaiting the API response.",
+    confirmed:"Replay uses this exact key and cannot create another posting.",
+    unknown:"Do not start another movement. Replay this exact request to resolve its outcome.",
+    rejected:"No new posting was created. You can enter a different amount or replay."
+  })[lastCustom.state];
+}
 async function custom(replay){
   if(locked||autoLoopActive||reportBusy||step!==8||expired())return;
   if(!replay){
     const cents=parseAmount($("amount").value);
-    if(cents===null){$("sandbox-result").textContent="Enter an amount from $0.01 to $10,000.00 with at most two decimal places.";$("amount").focus();return;}
+    if(cents===null){$("amount").setAttribute("aria-invalid","true");$("sandbox-result").textContent="Enter an amount from $0.01 to $10,000.00 with at most two decimal places.";$("amount").focus();return;}
+    $("amount").removeAttribute("aria-invalid");
     if(uncertainCustom)return;
-    lastCustom={operation:$("operation").value,amount:cents,key:uid(),confirmed:false};
+    lastCustom={operation:$("operation").value,amount:cents,key:uid(),confirmed:false,state:"pending"};
   }
   if(!lastCustom)return;
   locked=true;sync();
   const {operation,amount,key}=lastCustom;
   try{
     const result=await movement(operation,amount,key);
-    lastCustom.confirmed=true;uncertainCustom=false;
+    lastCustom.confirmed=true;lastCustom.state="confirmed";uncertainCustom=false;
     $("sandbox-result").textContent=(result.replayed?"Replay confirmed — no second posting.":"Transaction posted.")+" "+money(amount)+" · "+short(result.posting.id)
       +(result.refreshed?"":" · Balance refresh failed; refresh the data or replay safely.");
     message(result.refreshed?(result.replayed?"Identical request accepted without a second ledger entry.":"Movement posted and reconciled."):"Movement confirmed. Displayed balances may be stale; replay safely or refresh the report.",!result.refreshed);
     await loadReport(activeFilters);
   }catch(error){
-    uncertainCustom=!lastCustom.confirmed&&(uncertainCustom||error.status===0||error.status>=500||!error.status);
+    // These domain outcomes are evaluated AFTER the idempotency lookup.
+    // A same-key retry rejected for insufficient funds or quota proves no
+    // matching posting committed; allow a new operation rather than deadlock.
+    const definitiveRejection=["INSUFFICIENT_FUNDS","WORKSPACE_LIMIT"].includes(error.code);
+    uncertainCustom=!lastCustom.confirmed&&!definitiveRejection&&(uncertainCustom||error.status===0||error.status>=500||!error.status);
+    lastCustom.state=lastCustom.confirmed?"confirmed":uncertainCustom?"unknown":"rejected";
+    if(uncertainCustom)staleBalances();
     $("sandbox-result").textContent=lastCustom.confirmed?"The original movement is confirmed. Replay failed; no new key was sent.":uncertainCustom?"Outcome unknown: replay the last request using its original key.":error.message;
     message(error.message,true);
   }finally{locked=false;sync();}
 }
 $("transaction-form").addEventListener("submit",event=>{event.preventDefault();custom(false);});
 $("retry-transaction").addEventListener("click",()=>custom(true));
+$("amount").addEventListener("input",()=>$("amount").removeAttribute("aria-invalid"));
+$("refresh-balances").addEventListener("click",async()=>{
+  if(locked||autoLoopActive||reportBusy||expired()||step!==8)return;
+  locked=true;sync();
+  try{
+    await balances();await insights(true);
+    message(uncertainCustom?"Balances refreshed. Replay the original request to confirm its outcome.":"Balances and ledger refreshed.");
+  }catch(error){staleBalances();message("Refresh incomplete: "+error.message,true);}
+  finally{locked=false;sync();}
+});
 for(const [id,role] of [["copycustomer","customer"],["copyreviewer","reviewer"]]){
   $(id).addEventListener("click",async()=>{
     try{await navigator.clipboard.writeText(session[role].token.accessToken);message("Temporary JWT copied. Paste it into Swagger's Authorize dialog.");}
@@ -355,7 +397,7 @@ $("refresh-report").addEventListener("click",async()=>{
   if(locked||autoLoopActive||reportBusy||expired())return;
   locked=true;sync();
   try{await balances();await insights(true);message("Balances and ledger refreshed.");}
-  catch(error){message("Refresh incomplete: "+error.message,true);}
+  catch(error){staleBalances();message("Refresh incomplete: "+error.message,true);}
   finally{locked=false;sync();}
   $("report-kind").value=activeFilters.kind;$("report-query").value=activeFilters.query;
   await loadReport(activeFilters);

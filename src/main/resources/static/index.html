@@ -74,7 +74,13 @@
             <button id="submit-transaction" type="submit">Submit transaction</button>
             <button id="retry-transaction" class="secondary" type="button" disabled>Replay last request</button>
           </form>
+          <div id="last-operation" class="last-operation" hidden data-state="pending">
+            <div class="operation-head"><strong id="operation-title">Last operation</strong><span id="operation-state" class="operation-state">Pending</span></div>
+            <p id="operation-key" class="operation-key mono"></p>
+            <p id="operation-help" class="operation-help"></p>
+          </div>
           <p id="sandbox-result" class="sandbox-result" role="status">Complete a movement to see its outcome.</p>
+          <div class="sandbox-footer"><button id="refresh-balances" class="secondary" type="button">Refresh balances</button><span id="balance-freshness">No balance refresh yet</span></div>
         </section>
         <section class="panel tools"><div><h2>For technical reviewers</h2><p>Open Swagger and authorize a temporary role to inspect responses directly.</p></div><div class="tool-actions"><a class="secondary link-button" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger ↗</a><button id="copycustomer" class="secondary" disabled type="button">Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled type="button">Copy reviewer JWT</button></div></section>
       </div>

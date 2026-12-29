@@ -19,7 +19,8 @@ import org.springframework.http.HttpStatus;
 @Service
 public class BankService {
     private final JdbcTemplate db;
-    public BankService(JdbcTemplate db) { this.db=db; }
+    private final WorkspaceScope scope;
+    public BankService(JdbcTemplate db, WorkspaceScope scope) { this.db=db; this.scope=scope; }
     private static Instant date(ResultSet r,String col) throws SQLException { return r.getTimestamp(col).toInstant(); }
     private static Kyc kycRow(ResultSet r,int n) throws SQLException {
         return new Kyc(r.getObject("id",UUID.class),r.getObject("customer_id",UUID.class),r.getString("status"),r.getString("reference"),r.getInt("version"),date(r,"updated_at"));
@@ -34,12 +35,14 @@ public class BankService {
     // bounded demo and expiry cleanup deterministic; independent workspaces
     // proceed concurrently. A production ledger would partition these locks.
     private void lockWorkspace(Identity actor) {
+        scope.enter(actor.workspaceId());
         if (db.queryForList("SELECT id FROM workspaces WHERE id=? AND expires_at>now() FOR UPDATE",UUID.class,actor.workspaceId()).isEmpty()) {
             throw ApiException.unauthorized();
         }
     }
+    @Transactional(readOnly=true)
     public Kyc myKyc(Identity actor) {
-        actor.require("CUSTOMER");
+        actor.require("CUSTOMER"); scope.enter(actor.workspaceId());
         return db.query("SELECT * FROM kyc_cases WHERE workspace_id=? AND customer_id=?",BankService::kycRow,actor.workspaceId(),actor.id())
             .stream().findFirst().orElseThrow(ApiException::missing);
     }
@@ -57,8 +60,9 @@ public class BankService {
         audit(actor,"KYC_SUBMITTED",result.id(),"Fictional reference submitted");
         return result;
     }
+    @Transactional(readOnly=true)
     public List<Kyc> pending(Identity actor) {
-        actor.require("REVIEWER");
+        actor.require("REVIEWER"); scope.enter(actor.workspaceId());
         return db.query("SELECT * FROM kyc_cases WHERE workspace_id=? AND status='PENDING' ORDER BY updated_at,id",BankService::kycRow,actor.workspaceId());
     }
     @Transactional
@@ -88,8 +92,9 @@ public class BankService {
         if (inserted==1) audit(actor,"ACCOUNT_OPENED",result.id(),"USD simulated account");
         return result;
     }
+    @Transactional(readOnly=true)
     public List<Account> accounts(Identity actor) {
-        actor.require("CUSTOMER");
+        actor.require("CUSTOMER"); scope.enter(actor.workspaceId());
         return db.query("SELECT * FROM accounts WHERE workspace_id=? AND owner_id=? AND kind='CUSTOMER'",BankService::accountRow,actor.workspaceId(),actor.id());
     }
     private Account owned(Identity actor,UUID accountId) {
@@ -97,8 +102,9 @@ public class BankService {
         return db.query("SELECT * FROM accounts WHERE workspace_id=? AND owner_id=? AND id=? AND kind='CUSTOMER'",BankService::accountRow,actor.workspaceId(),actor.id(),accountId)
             .stream().findFirst().orElseThrow(ApiException::missing);
     }
+    @Transactional(readOnly=true)
     public List<Entry> entries(Identity actor,UUID accountId) {
-        owned(actor,accountId);
+        scope.enter(actor.workspaceId()); owned(actor,accountId);
         return db.query("SELECT * FROM ledger_entries WHERE workspace_id=? AND account_id=? ORDER BY created_at DESC,posting_id LIMIT 100",
             (r,n)->new Entry(r.getObject("posting_id",UUID.class),r.getObject("account_id",UUID.class),r.getLong("delta_minor"),date(r,"created_at")),actor.workspaceId(),accountId);
     }
@@ -152,19 +158,23 @@ public class BankService {
         return new PostingResult(db.query("SELECT * FROM postings WHERE workspace_id=? AND id=?",BankService::postingRow,actor.workspaceId(),id).getFirst(),false);
     }
     void audit(Identity actor,String action,UUID subject,String detail) {
+        scope.enter(actor.workspaceId());
         db.update("INSERT INTO audit_entries(workspace_id,actor_id,action,subject_id,detail) VALUES (?,?,?,?,?)",actor.workspaceId(),actor.id(),action,subject,detail);
     }
+    @Transactional(readOnly=true)
     public List<Audit> auditTrail(Identity actor) {
-        actor.require("REVIEWER");
+        actor.require("REVIEWER"); scope.enter(actor.workspaceId());
         return db.query("SELECT * FROM audit_entries WHERE workspace_id=? ORDER BY id DESC LIMIT 150",
             (r,n)->new Audit(r.getLong("id"),r.getObject("actor_id",UUID.class),r.getString("action"),r.getObject("subject_id",UUID.class),r.getString("detail"),date(r,"created_at")),actor.workspaceId());
     }
+    @Transactional(readOnly=true)
     public List<Posting> postings(Identity actor) {
-        actor.require("REVIEWER");
+        actor.require("REVIEWER"); scope.enter(actor.workspaceId());
         return db.query("SELECT * FROM postings WHERE workspace_id=? ORDER BY created_at DESC,id DESC LIMIT 100",BankService::postingRow,actor.workspaceId());
     }
+    @Transactional(readOnly=true)
     public Reconciliation reconcile(Identity actor) {
-        actor.require("REVIEWER");
+        actor.require("REVIEWER"); scope.enter(actor.workspaceId());
         return db.queryForObject("""
             WITH totals AS (SELECT account_id,SUM(delta_minor) AS net FROM ledger_entries WHERE workspace_id=? GROUP BY account_id)
             SELECT (SELECT COUNT(*) FROM postings WHERE workspace_id=?) AS posting_count,

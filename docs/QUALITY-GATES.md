@@ -18,3 +18,11 @@ The target is demonstrable correctness, not a numerical rating or a production-b
 | Presentation | Real screenshot selection, clear architecture and run instructions, make fictional funds and limits explicit |
 
 The review build does not promise financial regulation, production availability, end-to-end external payment idempotency, or sustained high throughput. The CI concurrency smoke checks correctness with a small synthetic workload and reports latencies for that runner only.
+
+## v0.4 additional gates
+
+- Runtime RLS fail-closed behavior on unscoped reads and ledger view; two distinct workspaces; scope reset at commit.
+- Commit-time rejection of unmatched balances and postings missing an audit; test fixture verifies independent reconciliation with a privileged trigger bypass.
+- Runtime direct delete/expiry mutation denied; controlled purge checks expiry grace.
+- Logical backup/restore in a separate disposable database and exact invariant/count comparison.
+- Browser: invalid amounts, uncertain outcomes from pre- and post-commit connection interruption, original key visible, definitive insufficient-funds rejection unlocks new movements, refresh balances without another write.

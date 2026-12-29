@@ -62,6 +62,10 @@ jobs:
               AND NOT has_table_privilege('ledgerbridge_app','postings','UPDATE,TRUNCATE')
               AND NOT has_table_privilege('ledgerbridge_app','audit_entries','UPDATE,TRUNCATE')
               AND NOT has_table_privilege('ledgerbridge_app','flyway_schema_history','SELECT')
+              AND NOT has_table_privilege('ledgerbridge_app','accounts','DELETE')
+              AND NOT has_column_privilege('ledgerbridge_app','workspaces','expires_at','UPDATE')
+              AND has_function_privilege('ledgerbridge_app','public.purge_expired_demo_workspaces()','EXECUTE')
+              AND (SELECT relrowsecurity FROM pg_class WHERE oid='public.accounts'::regclass)
               AND has_table_privilege('ledgerbridge_app','ledger_entries','SELECT')
               AND has_column_privilege('ledgerbridge_app','accounts','balance_minor','UPDATE')
               AND NOT has_column_privilege('ledgerbridge_app','accounts','id','UPDATE')
@@ -83,9 +87,9 @@ jobs:
       - name: Automated accessibility
         if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
         run: python qa/accessibility_smoke.py
-      - name: Record actual product demo
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
-        run: python qa/showcase.py
+      - name: Database isolation, accounting guards and backup restore
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/database_guards.py
       - name: Database outage and recovery
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: python qa/resilience_smoke.py
@@ -110,7 +114,6 @@ jobs:
             qa/screenshots/
             qa/*-report.json
             qa/trivy-report.txt
-            qa/showcase/ledgerbridge-demo.mp4
       - name: Stop the disposable stack
         if: always()
         run: |

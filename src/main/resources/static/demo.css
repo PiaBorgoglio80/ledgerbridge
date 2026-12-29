@@ -74,3 +74,20 @@ button:disabled{color:#566a60}.secondary:disabled{color:#596b61}
   .report-filters{grid-template-columns:1fr}.report-head{align-items:flex-start}.report-meta{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Explicit operation state and safe recovery, readable independently of colour. */
+.last-operation{margin-top:15px;padding:12px 13px;border:1px solid #d5e2da;border-radius:9px;background:#f7faf7}
+.operation-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.operation-head strong{font-size:13px;color:var(--ink)}
+.operation-state{display:inline-block;border-radius:5px;background:#e9efeb;color:#385749;font-size:11px;font-weight:700;padding:4px 7px}
+.last-operation[data-state="confirmed"]{border-color:#c2dfcd;background:#eff8f1}
+.last-operation[data-state="confirmed"] .operation-state{background:#d9eee0;color:#18563e}
+.last-operation[data-state="unknown"],.last-operation[data-state="rejected"]{border-color:#e7cbb1;background:#fff7ee}
+.last-operation[data-state="unknown"] .operation-state,.last-operation[data-state="rejected"] .operation-state{background:#f6e2cf;color:#7b4119}
+.operation-key{font-size:10px;color:var(--muted);overflow-wrap:anywhere;margin:7px 0 4px}
+.operation-help{font-size:11px;color:var(--muted);margin:0;line-height:1.55}
+.sandbox-footer{margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:11px}
+.sandbox-footer span{font-size:11px;color:var(--muted)}
+.sandbox-footer .stale{color:#824011;font-weight:650}
+.transaction-form input[aria-invalid="true"]{border:2px solid #9b3b28}
+@media(max-width:590px){.sandbox-footer button{min-height:44px}}

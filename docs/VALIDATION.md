@@ -77,3 +77,7 @@ The next release adds reviewer reporting/export, bounded request telemetry, one-
 Preserved machine-readable reports from this exact run: [concurrency](evidence/v0.3/concurrency-report.json), [resilience](evidence/v0.3/resilience-report.json), [automated accessibility](evidence/v0.3/accessibility-report.json), [Trivy](evidence/v0.3/trivy-report.txt). [Guided demo screenshot](screenshots/ledgerbridge-v03.png) · [Reporting screenshot](screenshots/ledgerbridge-report.png).
 
 The application-image scan does not cover a hosted environment or the separate PostgreSQL image. Workspace isolation is enforced by the API/service layer, not database row-level security. The controlled local concurrency smoke verifies correctness, not a production capacity target. The application handles only fictional funds and identities. Public hosting, deployed smoke tests, owner review and publication remain pending.
+
+## V0.4 candidate — pending verification
+
+Introduces PostgreSQL RLS on scoped banking tables and the ledger view, transaction-local workspace context, commit-time cached balance and audit checks, narrowly scoped owner cleanup functions, logical backup/restore exercise and clearer browser recovery. The previous v0.3 results remain historical evidence. Do not claim new gates pass until CI runs against this exact runtime.

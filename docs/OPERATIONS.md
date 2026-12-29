@@ -25,3 +25,7 @@ The CI exercise stops and restarts the disposable PostgreSQL container; a separa
 ## Alerts in a production design
 
 A proper deployment would export the in-process metrics over a protected management channel to a time-series system, alert on sustained HTTP 5xx and database health, and alert on reconciliation mismatches. It would also require backups and tested recovery, key rotation and centralized logs. No public monitoring endpoint or production SLA is claimed here.
+
+## Backup/restore exercise (v0.4)
+
+The disposable CI exercise stops the API to avoid writes and scheduled cleanup during comparison, runs pg_dump in custom format and restores into a separate database on the same test server. It compares workspace/account/posting/audit counts, ledger net, mismatched balances and missing posting audits, tests restored runtime RLS, then deletes the disposable copy and restarts the API. No database dump or credentials are uploaded as artifacts. This tests logical restore, not offsite backup, point-in-time recovery, cross-region resilience or a production recovery SLA.

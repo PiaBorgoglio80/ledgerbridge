@@ -19,13 +19,14 @@ public class DemoService {
     private final IdentityService identity;
     private final PasswordEncoder passwords;
     private final BankService bank;
+    private final WorkspaceScope scope;
     private final boolean enabled;
     private final int maxWorkspaces,minutes;
-    public DemoService(JdbcTemplate db,IdentityService identity,PasswordEncoder passwords,BankService bank,
+    public DemoService(JdbcTemplate db,IdentityService identity,PasswordEncoder passwords,BankService bank,WorkspaceScope scope,
         @Value("${ledgerbridge.demo-enabled}") boolean enabled,
         @Value("${ledgerbridge.demo-max-workspaces}") int maxWorkspaces,
         @Value("${ledgerbridge.demo-session-minutes}") int minutes) {
-        this.db=db;this.identity=identity;this.passwords=passwords;this.bank=bank;this.enabled=enabled;this.maxWorkspaces=maxWorkspaces;this.minutes=minutes;
+        this.db=db;this.identity=identity;this.passwords=passwords;this.bank=bank;this.scope=scope;this.enabled=enabled;this.maxWorkspaces=maxWorkspaces;this.minutes=minutes;
     }
     public record DemoActor(String email,String password,IdentityService.Token token) {}
     public record Session(UUID workspaceId,Instant expiresAt,DemoActor customer,DemoActor reviewer,DemoActor recipient,UUID recipientAccountId) {}
@@ -39,6 +40,7 @@ public class DemoService {
         long recent=db.queryForObject("SELECT COUNT(*) FROM workspaces WHERE created_at>now()-interval '1 minute'",Long.class);
         if(active>=maxWorkspaces || recent>=12) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,"DEMO_CAPACITY","Demo capacity reached. Try again later.");
         UUID w=UUID.randomUUID();
+        scope.enter(w);
         Instant expires=Instant.now().plusSeconds(minutes*60L);
         db.update("INSERT INTO workspaces(id,expires_at) VALUES (?,?)",w,java.sql.Timestamp.from(expires));
         DemoActor customer=makeActor(w,"CUSTOMER","customer");
@@ -54,10 +56,12 @@ public class DemoService {
     @Transactional
     public void close(Identity actor) {
         if(!enabled) throw ApiException.missing();
+        scope.enter(actor.workspaceId());
         var active=db.queryForList("SELECT id FROM workspaces WHERE id=? AND expires_at>now() FOR UPDATE",UUID.class,actor.workspaceId());
         if(active.isEmpty()) throw ApiException.unauthorized();
         bank.audit(actor,"DEMO_CLOSED",actor.workspaceId(),"Temporary workspace closed");
-        db.update("UPDATE workspaces SET expires_at=now() WHERE id=?",actor.workspaceId());
+        if (Boolean.FALSE.equals(db.queryForObject("SELECT close_scoped_demo_workspace()",Boolean.class)))
+            throw ApiException.unauthorized();
     }
     private DemoActor makeActor(UUID w,String role,String label) {
         UUID id=UUID.randomUUID();
@@ -72,14 +76,6 @@ public class DemoService {
     @Transactional
     public void cleanup() {
         if(!enabled) return;
-        var expired=db.queryForList("SELECT id FROM workspaces WHERE expires_at<now()-interval '5 minutes' LIMIT 24 FOR UPDATE SKIP LOCKED",UUID.class);
-        for(UUID w:expired) {
-            db.update("DELETE FROM audit_entries WHERE workspace_id=?",w);
-            db.update("DELETE FROM postings WHERE workspace_id=?",w);
-            db.update("DELETE FROM accounts WHERE workspace_id=?",w);
-            db.update("DELETE FROM kyc_cases WHERE workspace_id=?",w);
-            db.update("DELETE FROM bank_users WHERE workspace_id=?",w);
-            db.update("DELETE FROM workspaces WHERE id=?",w);
-        }
+        db.queryForObject("SELECT purge_expired_demo_workspaces()",Integer.class);
     }
 }

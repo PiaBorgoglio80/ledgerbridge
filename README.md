@@ -2,7 +2,7 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** private v0.3 candidate, validated in CI on Java 21, Spring Boot 4.2.1 and PostgreSQL 16. **19 automated tests passed**; real Docker Compose/Chromium, controlled concurrency, database outage/recovery, automated accessibility and the enforced high/critical application-image scan passed. Public deployment is pending owner review and hosted validation. Not a production banking system.
+**Status:** private v0.4 review candidate; validation pending for the new database and recovery controls. The previous v0.3 runtime passed 19 automated tests, real Docker Compose/Chromium, controlled concurrency, database outage/recovery, automated accessibility and the enforced high/critical application-image scan. Public deployment is pending owner review and hosted validation. Not a production banking system.
 
 ![LedgerBridge v0.3 — real guided demo, captured in Chromium](docs/screenshots/ledgerbridge-v03.png)
 
@@ -24,6 +24,7 @@ A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated 
 - Reviewer-scoped reporting: consistent workspace totals, filters, reference search and CSV export.
 - Request correlation, bounded-cardinality Micrometer timers, structured completion logs and health diagnostics.
 - Recovery of interrupted financial requests using the original idempotency key, with mutation and refresh outcomes separated.
+- PostgreSQL row-level security for scoped banking records, deferred balance and audit constraints, restricted expiry cleanup, and disposable backup/restore exercise.
 
 ## Architecture
 

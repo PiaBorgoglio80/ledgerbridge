@@ -200,9 +200,45 @@ class BankIntegrationTest {
     }
     @Test void detectsBalanceTampering() throws Exception {
         Demo d=demo();String a=open(d);deposit(d,a,1000,"reconcile-guard");
-        db.update("UPDATE accounts SET balance_minor=balance_minor+1 WHERE id=?",UUID.fromString(a));
-        mvc.perform(req(get("/api/reconciliation"),d.token("reviewer"),null)).andExpect(status().isOk())
-            .andExpect(jsonPath("$.balanced").value(false)).andExpect(jsonPath("$.mismatchedAccounts").value(1));
+        // Owner-only fault injection bypasses the new commit guard deliberately.
+        // Runtime DB users cannot disable triggers.
+        db.execute("ALTER TABLE accounts DISABLE TRIGGER ledger_balance_at_commit");
+        try {
+            db.update("UPDATE accounts SET balance_minor=balance_minor+1 WHERE id=?",UUID.fromString(a));
+            mvc.perform(req(get("/api/reconciliation"),d.token("reviewer"),null)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.balanced").value(false)).andExpect(jsonPath("$.mismatchedAccounts").value(1));
+            db.update("UPDATE accounts SET balance_minor=balance_minor-1 WHERE id=?",UUID.fromString(a));
+        } finally {
+            db.execute("ALTER TABLE accounts ENABLE TRIGGER ledger_balance_at_commit");
+        }
+    }
+
+    @Test void databaseRejectsBalanceWithoutPostingAtCommit() throws Exception {
+        Demo d=demo();String a=open(d);deposit(d,a,1000,"guard-seed");
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+            () -> db.update("UPDATE accounts SET balance_minor=balance_minor+1 WHERE id=?",UUID.fromString(a)));
+        assertThat(balance(d,"customer")).isEqualTo(1000);
+        assertThat(db.queryForObject("SELECT count(*) FROM postings",Long.class)).isEqualTo(1L);
+    }
+
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    @Test void databaseRejectsBalancedPostingWithoutAuditAtCommit() throws Exception {
+        Demo d=demo();String a=open(d);deposit(d,a,1000,"audit-guard-seed");
+        UUID w=UUID.fromString(d.data().get("workspaceId").asString());
+        UUID actor=UUID.fromString(d.data().get("customer").get("token").get("userId").asString());
+        var transaction=new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            db.update("UPDATE accounts SET balance_minor=balance_minor-100 WHERE id=?",UUID.fromString(a));
+            db.update("UPDATE accounts SET balance_minor=balance_minor+100 WHERE id=?",UUID.fromString(d.recipient()));
+            db.update("""
+                INSERT INTO postings(id,workspace_id,actor_id,debit_account_id,credit_account_id,amount_minor,kind,idempotency_key,request_hash)
+                VALUES (?,?,?,?,?,100,'TRANSFER','missing-audit',?)
+                """,UUID.randomUUID(),w,actor,UUID.fromString(a),UUID.fromString(d.recipient()),"a".repeat(64));
+        })).rootCause().hasMessageContaining("Posting requires a matching audit entry");
+        assertThat(balance(d,"customer")).isEqualTo(1000);
+        assertThat(balance(d,"recipient")).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM postings",Long.class)).isEqualTo(1L);
     }
 
     @Test void expiredHistoryIsPurgedOnlyAfterGrace() throws Exception {
