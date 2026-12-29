@@ -1,7 +1,7 @@
 package com.ledgerbridge.auth;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.ledgerbridge.web.ApiError;
 import java.time.Duration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;

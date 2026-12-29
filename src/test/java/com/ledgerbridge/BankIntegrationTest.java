@@ -1,7 +1,7 @@
 package com.ledgerbridge;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -41,8 +41,8 @@ class BankIntegrationTest {
     }
 
     private record Demo(JsonNode data) {
-        String token(String role) { return data.get(role).get("token").get("accessToken").asText(); }
-        String recipient() { return data.get("recipientAccountId").asText(); }
+        String token(String role) { return data.get(role).get("token").get("accessToken").asString(); }
+        String recipient() { return data.get("recipientAccountId").asString(); }
     }
     private Demo demo() throws Exception {
         return new Demo(read(mvc.perform(post("/api/demo/sessions")).andExpect(status().isOk()).andReturn()));
@@ -58,8 +58,8 @@ class BankIntegrationTest {
     }
     private String open(Demo d) throws Exception {
         JsonNode k=submit(d);
-        mvc.perform(req(post("/api/kyc/reviews/"+k.get("id").asText()+"/decision"),d.token("reviewer"),Map.of("decision","APPROVED","expectedVersion",1))).andExpect(status().isOk());
-        return read(mvc.perform(req(post("/api/accounts"),d.token("customer"),null)).andExpect(status().isOk()).andReturn()).get("id").asText();
+        mvc.perform(req(post("/api/kyc/reviews/"+k.get("id").asString()+"/decision"),d.token("reviewer"),Map.of("decision","APPROVED","expectedVersion",1))).andExpect(status().isOk());
+        return read(mvc.perform(req(post("/api/accounts"),d.token("customer"),null)).andExpect(status().isOk()).andReturn()).get("id").asString();
     }
     private JsonNode deposit(Demo d,String account,int cents,String key) throws Exception {
         return read(mvc.perform(req(post("/api/accounts/"+account+"/deposits"),d.token("customer"),Map.of("amountMinor",cents)).header("Idempotency-Key",key)).andExpect(status().isOk()).andReturn());
@@ -74,7 +74,7 @@ class BankIntegrationTest {
     @Test void kycGateRoleAndVersion() throws Exception {
         Demo d=demo();
         mvc.perform(req(post("/api/accounts"),d.token("customer"),null)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("KYC_REQUIRED"));
-        JsonNode k=submit(d);String path="/api/kyc/reviews/"+k.get("id").asText()+"/decision";
+        JsonNode k=submit(d);String path="/api/kyc/reviews/"+k.get("id").asString()+"/decision";
         mvc.perform(req(post(path),d.token("customer"),Map.of("decision","APPROVED","expectedVersion",1))).andExpect(status().isForbidden());
         mvc.perform(req(post(path),d.token("reviewer"),Map.of("decision","APPROVED","expectedVersion",2))).andExpect(status().isConflict());
         mvc.perform(req(post(path),d.token("reviewer"),Map.of("decision","APPROVED","expectedVersion",1))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
@@ -87,7 +87,7 @@ class BankIntegrationTest {
         deposit(d,a,25000,"deposit-001");
         JsonNode t=read(mvc.perform(transfer(d,a,d.recipient(),7500,"transfer-001")).andExpect(status().isOk()).andExpect(jsonPath("$.replayed").value(false)).andReturn());
         mvc.perform(transfer(d,a,d.recipient(),7500,"transfer-001")).andExpect(status().isOk())
-            .andExpect(jsonPath("$.replayed").value(true)).andExpect(jsonPath("$.posting.id").value(t.get("posting").get("id").asText()));
+            .andExpect(jsonPath("$.replayed").value(true)).andExpect(jsonPath("$.posting.id").value(t.get("posting").get("id").asString()));
         mvc.perform(transfer(d,a,d.recipient(),7501,"transfer-001")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"));
         assertThat(balance(d,"customer")).isEqualTo(17500);
         assertThat(balance(d,"recipient")).isEqualTo(7500);
@@ -138,8 +138,8 @@ class BankIntegrationTest {
         mvc.perform(transfer(d,a,other.recipient(),100,"cross-workspace")).andExpect(status().isNotFound());
         mvc.perform(req(get("/api/reconciliation"),other.token("reviewer"),null)).andExpect(status().isOk()).andExpect(jsonPath("$.postingCount").value(0));
         var actor=d.data().get("customer");
-        mvc.perform(post("/api/auth/login").contentType("application/json").content(json.writeValueAsBytes(Map.of("email",actor.get("email").asText(),"password",actor.get("password").asText())))).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CUSTOMER"));
-        db.update("UPDATE workspaces SET expires_at=now()-interval '1 second' WHERE id=?",UUID.fromString(d.data.get("workspaceId").asText()));
+        mvc.perform(post("/api/auth/login").contentType("application/json").content(json.writeValueAsBytes(Map.of("email",actor.get("email").asString(),"password",actor.get("password").asString())))).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CUSTOMER"));
+        db.update("UPDATE workspaces SET expires_at=now()-interval '1 second' WHERE id=?",UUID.fromString(d.data.get("workspaceId").asString()));
         mvc.perform(req(get("/api/accounts"),d.token("customer"),null)).andExpect(status().isUnauthorized());
     }
     @Test void openApiAndGuideAvailable() throws Exception {
@@ -163,7 +163,7 @@ class BankIntegrationTest {
     @Test void jwtAudienceAndExactExpiryAndHeaders() throws Exception {
         Demo d=demo();
         var now=java.time.Instant.now();
-        var user=d.data().get("customer").get("token").get("userId").asText();
+        var user=d.data().get("customer").get("token").get("userId").asString();
         var jwtHeader=org.springframework.security.oauth2.jwt.JwsHeader.with(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
         for(var claims : List.of(
             org.springframework.security.oauth2.jwt.JwtClaimsSet.builder().issuer("ledgerbridge").subject(user).audience(List.of("another-api")).issuedAt(now.minusSeconds(5)).expiresAt(now.plusSeconds(60)).build(),
@@ -173,12 +173,12 @@ class BankIntegrationTest {
             mvc.perform(req(get("/api/accounts"),token,null)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
         }
         var response=mvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized()).andExpect(header().exists("X-Request-Id")).andReturn().getResponse();
-        assertThat(json.readTree(response.getContentAsString()).get("requestId").asText()).isEqualTo(response.getHeader("X-Request-Id"));
+        assertThat(json.readTree(response.getContentAsString()).get("requestId").asString()).isEqualTo(response.getHeader("X-Request-Id"));
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(header().exists("Content-Security-Policy")).andExpect(header().string("X-Content-Type-Options","nosniff"));
     }
     @Test void historyGuardAndDemoClose() throws Exception {
         Demo d=demo();String a=open(d);deposit(d,a,5000,"guard-deposit");
-        UUID w=UUID.fromString(d.data().get("workspaceId").asText());
+        UUID w=UUID.fromString(d.data().get("workspaceId").asString());
         org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
             ()->db.update("UPDATE postings SET amount_minor=1 WHERE workspace_id=?",w));
         org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
@@ -189,7 +189,7 @@ class BankIntegrationTest {
             ()->db.update("""
                 INSERT INTO postings(id,workspace_id,actor_id,debit_account_id,credit_account_id,amount_minor,kind,idempotency_key,request_hash)
                 VALUES (?,?,?,?,?,1,'DEPOSIT','fake-deposit',?)
-                """,UUID.randomUUID(),w,UUID.fromString(d.data().get("customer").get("token").get("userId").asText()),
+                """,UUID.randomUUID(),w,UUID.fromString(d.data().get("customer").get("token").get("userId").asString()),
                 UUID.fromString(a),UUID.fromString(d.recipient()),"a".repeat(64)));
         mvc.perform(req(get("/api/ledger/postings"),d.token("reviewer"),null)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(req(get("/api/ledger/postings"),d.token("customer"),null)).andExpect(status().isForbidden());
@@ -206,7 +206,7 @@ class BankIntegrationTest {
 
     @Test void expiredHistoryIsPurgedOnlyAfterGrace() throws Exception {
         Demo d=demo();String a=open(d);deposit(d,a,5000,"purge-guard");
-        UUID w=UUID.fromString(d.data().get("workspaceId").asText());
+        UUID w=UUID.fromString(d.data().get("workspaceId").asString());
         db.update("UPDATE workspaces SET expires_at=now()-interval '1 minute' WHERE id=?",w);
         demos.cleanup();
         assertThat(db.queryForObject("SELECT count(*) FROM postings WHERE workspace_id=?",Long.class,w)).isEqualTo(1L);

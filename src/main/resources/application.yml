@@ -14,9 +14,17 @@ spring:
       fail-on-unknown-properties: true
       accept-float-as-int: false
       fail-on-trailing-tokens: true
-      fail-on-numbers-for-enums: true
-    parser:
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
+    read:
       strict-duplicate-detection: true
+    factory:
+      constraints:
+        read:
+          max-nesting-depth: 32
+          max-number-length: 32
+          max-string-length: 8192
     mapper:
       allow-coercion-of-scalars: false
 server:

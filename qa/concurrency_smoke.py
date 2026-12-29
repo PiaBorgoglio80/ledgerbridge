@@ -1,6 +1,7 @@
 """Bounded concurrency acceptance test for a local / CI demo instance only."""
 import concurrent.futures
 import json
+import math
 import os
 import statistics
 import time
@@ -69,7 +70,7 @@ try:
     report={"workers":12,"unique_transfer_requests":30,"successful_transfers":25,"rejected_overdrafts":5,
         "identical_concurrent_requests":12,"new_postings_for_identical_requests":1,"replayed":11,
         "seconds":round(duration,3),"transfer_latency_median_ms":round(statistics.median(times),2),
-        "transfer_latency_p95_ms":round(sorted(times)[int(len(times)*0.95)-1],2),
+        "transfer_latency_p95_ms":round(sorted(times)[math.ceil(len(times)*0.95)-1],2),
         "customer_balance_minor":900,"recipient_balance_minor":10100,"reconciliation":result,
         "note":"Small correctness-oriented local CI smoke; latency is not a production capacity benchmark."}
     Path("qa").mkdir(exist_ok=True)
