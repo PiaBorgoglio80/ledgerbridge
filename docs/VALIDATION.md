@@ -56,3 +56,24 @@ The next release adds reviewer reporting/export, bounded request telemetry, one-
 ### First v0.3 run
 
 [CI run 52551240783](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52551240783), runtime commit `ccfe595007b8ad1048f90611d8617bd0f0994d21`: 19/19 Maven tests (17 integration, 2 unit), container, browser, report search/export, 30-request concurrency and post-commit lost-response replay, database outage/recovery and high/critical image scan all passed. The outage returned HTTP 503, recovered to HTTP 200, then replayed one posting with unchanged reconciliation. The actual demo video was recorded. Automated accessibility found two insufficient-contrast button transition states on the completed desktop page; this prevented the full gate from passing. The next commit removes background-color interpolation and adds separate migration/runtime database privileges. Those changes require fresh CI verification.
+
+
+### Final v0.3 validation — 29 December 2026
+
+[CI run 52590441747](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52590441747) passed both jobs for runtime commit `a1199703904adccb954c5f027ba40857eeba5724`. This documents the tested runtime; the documentation/screenshot follow-up changes no application code.
+
+| Gate | Observed result |
+| --- | --- |
+| Java 21 / PostgreSQL 16 / Flyway V1–V3 | 19/19 tests passed (17 integration and 2 unit); no failures, errors or skips |
+| Runtime permissions | Real Compose starts; app runs non-root with a restricted SQL login and no migration-owner credential; verified no schema CREATE, posting/audit UPDATE or TRUNCATE, or Flyway history SELECT |
+| Live Chromium | Guided and manual flows, Swagger, reports/search/filter, CSV, request inspection, failed transfers and post-commit lost-response recovery passed |
+| Controlled concurrent requests | 30 unique transfers: 25 accepted, 5 rejected for insufficient funds; 12 identical simultaneous requests: one posting, 11 replays |
+| Accounting | 28 postings in concurrency smoke, customer USD 9.00 / recipient USD 101.00, 0 mismatched accounts, net ledger zero |
+| PostgreSQL outage | Health and operation returned 503; health recovered to 200; retry using original key returned the same posting, balanced ledger with no mismatches |
+| Accessibility (axe-core 4.10.3) | Zero automated WCAG A/AA violations in the initial and completed states at desktop 1440 × 1050 and mobile 390 × 844. Manual accessibility review remains outside this result. |
+| Trivy application image | Zero HIGH/CRITICAL findings in the Ubuntu 24.04 runtime and application JAR at scan time; enforced gate passed |
+| Product evidence | Actual Chromium demo recording and five screenshots attached to the container-validation CI artifact |
+
+Preserved machine-readable reports from this exact run: [concurrency](evidence/v0.3/concurrency-report.json), [resilience](evidence/v0.3/resilience-report.json), [automated accessibility](evidence/v0.3/accessibility-report.json), [Trivy](evidence/v0.3/trivy-report.txt). [Guided demo screenshot](screenshots/ledgerbridge-v03.png) · [Reporting screenshot](screenshots/ledgerbridge-report.png).
+
+The application-image scan does not cover a hosted environment or the separate PostgreSQL image. Workspace isolation is enforced by the API/service layer, not database row-level security. The controlled local concurrency smoke verifies correctness, not a production capacity target. The application handles only fictional funds and identities. Public hosting, deployed smoke tests, owner review and publication remain pending.

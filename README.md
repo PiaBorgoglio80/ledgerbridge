@@ -2,11 +2,13 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** private v0.3 candidate pending regression and release-gate verification. The previous v0.2 review build: Spring Boot 4.2.1; 14 automated tests passed, real Docker/Chromium/concurrency checks passed, and the application-image scan detected zero high or critical findings at build time. Public deployment is pending review. Not a production banking system.
+**Status:** private v0.3 candidate, validated in CI on Java 21, Spring Boot 4.2.1 and PostgreSQL 16. **19 automated tests passed**; real Docker Compose/Chromium, controlled concurrency, database outage/recovery, automated accessibility and the enforced high/critical application-image scan passed. Public deployment is pending owner review and hosted validation. Not a production banking system.
 
-![Previous tested v0.2 sandbox: real ledger replay and reconciled fictional balances](docs/screenshots/ledgerbridge-sandbox.png)
+![LedgerBridge v0.3 — real guided demo, captured in Chromium](docs/screenshots/ledgerbridge-v03.png)
 
-[See the previous v0.2 review-build validation artifacts](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52546494149) (GitHub sign-in and repository access required during private review).
+![Reviewer report with reconciled fictional balances, filters and CSV download](docs/screenshots/ledgerbridge-report.png)
+
+[CI run and genuine demo recording](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52590441747) · [Validation results and preserved reports](docs/VALIDATION.md#final-v03-validation--29-december-2026) (GitHub sign-in and repository access required during private review; CI artifacts have limited retention).
 
 ## What it demonstrates
 

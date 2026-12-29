@@ -1,0 +1,38 @@
+[
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 1050
+    },
+    "state": "initial",
+    "passes": 24,
+    "violations": []
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 1050
+    },
+    "state": "complete",
+    "passes": 31,
+    "violations": []
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "initial",
+    "passes": 24,
+    "violations": []
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "state": "complete",
+    "passes": 31,
+    "violations": []
+  }
+]
