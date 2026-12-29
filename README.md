@@ -1,2 +1,87 @@
-# ledgerbridge
-Digital banking API · Java 21, Spring Boot, PostgreSQL · simulated double-entry ledger
+# LedgerBridge — Digital Banking API
+
+A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
+
+**Status:** initial implementation, pending full integration validation. Not a production banking system.
+
+## What it demonstrates
+
+- JWT bearer authentication, BCrypt passwords, role and workspace isolation.
+- Fictional KYC submission and versioned reviewer decisions.
+- Account opening gated by approved KYC.
+- Simulated USD deposits and account-to-account transfers.
+- Integer minor units, atomic transaction boundaries, no negative customer balance, and immutable-by-API balanced postings.
+- Idempotent financial operations, replay detection and conflict handling.
+- Audit records committed alongside business changes; reconciliation against ledger entries.
+- Flyway-managed PostgreSQL schema, Swagger/OpenAPI, Docker Compose, and integration tests.
+- A lightweight guided walkthrough that calls the same real HTTP endpoints.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Guided demo / Swagger"] --> API["Spring MVC API"]
+  API --> Auth["JWT + identity"]
+  API --> KYC["KYC and accounts"]
+  API --> Ledger["Posting service"]
+  Ledger --> DB[("PostgreSQL")]
+  KYC --> DB
+  Auth --> DB
+  Ledger --> Audit["Audit / reconciliation"]
+  Audit --> DB
+```
+
+A modular backend is intentional: keeping balances, postings, and audit within a single PostgreSQL transaction is easier to reason about than distributing financial consistency across microservices. See [architecture and trade-offs](docs/ARCHITECTURE.md).
+
+## Run locally
+
+Prerequisites: Docker with Compose v2. Copy the local environment example and supply a random database password and a signing secret containing at least 32 bytes. Never commit credentials.
+
+```bash
+cp .env.example .env
+# Edit .env before continuing
+docker compose up --build
+```
+
+- Guided walkthrough: http://localhost:8080/
+- Swagger explorer: http://localhost:8080/swagger-ui.html
+- Health: http://localhost:8080/actuator/health
+
+Compose enables disposable demonstration sessions. Each has fictional customer, recipient and reviewer roles, private accounts and a short lifetime. The guide keeps JWTs in memory and never stores them locally. API access requires an actual role-scoped bearer token. Outside the demo profile, provisioning and real financial integrations are intentionally unavailable.
+
+## Example workflow
+
+1. `POST /api/demo/sessions` creates a temporary workspace and returns three isolated role credentials.
+2. Customer submits `{"reference":"DEMO-IDENTITY"}` to `POST /api/kyc/submissions`.
+3. Reviewer approves via `POST /api/kyc/reviews/{id}/decision` with `{"decision":"APPROVED","expectedVersion":1}`.
+4. Customer calls `POST /api/accounts`.
+5. Deposit `{"amountMinor":25000}` using the transaction endpoint and an `Idempotency-Key` header.
+6. Transfer `{"destinationAccountId":"<recipient UUID>","amountMinor":7500}` with a **different** key.
+7. Repeat the identical transfer with the original key. The response reports `replayed: true` without another balance change.
+8. Reviewer examines `GET /api/reconciliation` and `GET /api/audit`.
+
+Amounts use USD cents: 25000 = $250.00. A key is scoped to the authenticated actor and workspace; changing the amount or destination under an existing key returns 409.
+
+## Tests
+
+The integration suite requires a separate PostgreSQL database named **ledgerbridge_test**, which it truncates between tests. Never point tests at a development or production database.
+
+```bash
+TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/ledgerbridge_test \
+TEST_DATABASE_USER=ledgerbridge \
+TEST_DATABASE_PASSWORD=ledgerbridge_test \
+mvn verify
+```
+
+CI provisions PostgreSQL 16 and Java 21. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
+
+## Limitations
+
+A simulated, single-currency, bounded demonstration. No real identity data, payments, interest, fees, account recovery, external banking rails, money laundering monitoring, production ledger immutability controls, or regulatory approvals. PostgreSQL row locks serialize writes per temporary workspace to simplify concurrency and resource limits; this is not a claim of high-throughput production scalability. Public deployment is not enabled by default.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security and demo boundaries](docs/SECURITY.md)
+- [Validation](docs/VALIDATION.md)
+- [Interview guide (Spanish)](docs/INTERVIEW.es.md)

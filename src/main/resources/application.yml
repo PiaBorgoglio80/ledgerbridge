@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: ledgerbridge
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ledgerbridge}
+    username: ${DATABASE_USER:ledgerbridge}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 8
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+ledgerbridge:
+  jwt-secret: ${JWT_SECRET:}
+  demo-enabled: ${DEMO_ENABLED:false}
+  demo-max-workspaces: 24
+  demo-session-minutes: 30
+springdoc:
+  swagger-ui:
+    persist-authorization: false
+    operations-sorter: alpha

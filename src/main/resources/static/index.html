@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="LedgerBridge — a guided digital banking API demonstration with fictional funds.">
+  <title>LedgerBridge | Digital banking API</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+  <header class="top"><a class="brand" href="/"><span class="brandmark" aria-hidden="true">LB</span><span>LedgerBridge<small>Banking API</small></span></a><a class="api-link" href="/swagger-ui.html" target="_blank" rel="noopener">Open API explorer ↗</a></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">Digital banking · developer demo</p><h1>Follow the money.</h1><p class="lead">Explore a simulated account lifecycle, from identity approval to a balanced, auditable transfer.</p></div><div class="notice"><span class="dot"></span> Fictional funds only<br><small>Private, temporary workspace. No real KYC or payment processing.</small></div></section>
+    <section class="balances" aria-label="Demo balances">
+      <article class="balance"><p>Customer account</p><strong id="customer-balance">—</strong><small id="customer-state">Not opened</small></article>
+      <article class="balance"><p>Recipient account</p><strong id="recipient-balance">—</strong><small id="recipient-state">Waiting for workspace</small></article>
+      <article class="balance"><p>Ledger reconciliation</p><strong id="reconcile-state">—</strong><small id="reconcile-detail">Not checked</small></article>
+    </section>
+    <div class="layout">
+      <section class="panel"><div class="panelhead"><div><h2>Guided walkthrough</h2><p>Run each step against the live API.</p></div><span id="progress">0 / 8</span></div>
+        <ol id="steps" class="steps">
+          <li><div><h3>Create a workspace</h3><p>Provision fictional customer, reviewer and recipient profiles.</p></div><button data-step="0">Start demo</button></li>
+          <li><div><h3>Submit fictional KYC</h3><p>Record a demo identity reference, not personal data.</p></div><button data-step="1" disabled>Submit</button></li>
+          <li><div><h3>Review identity</h3><p>Switch to reviewer credentials and approve the case.</p></div><button data-step="2" disabled>Approve</button></li>
+          <li><div><h3>Open a USD account</h3><p>Only an approved customer can open an account.</p></div><button data-step="3" disabled>Open account</button></li>
+          <li><div><h3>Simulate a $250 deposit</h3><p>Post two equal, opposite entries against the clearing account.</p></div><button data-step="4" disabled>Deposit</button></li>
+          <li><div><h3>Transfer $75</h3><p>Debit the customer and credit the recipient atomically.</p></div><button data-step="5" disabled>Transfer</button></li>
+          <li><div><h3>Replay the same request</h3><p>Reuse its idempotency key: no extra debit or credit.</p></div><button data-step="6" disabled>Replay</button></li>
+          <li><div><h3>Reconcile and audit</h3><p>Verify that the ledger balances and inspect the transaction trail.</p></div><button data-step="7" disabled>Verify ledger</button></li>
+        </ol>
+        <div class="footer-actions"><button id="reset" class="secondary" disabled>Restart walkthrough</button><button id="copycustomer" class="secondary" disabled>Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled>Copy reviewer JWT</button></div>
+      </section>
+      <aside class="panel console"><div class="panelhead"><div><h2>API activity</h2><p>Actual responses, with credentials hidden.</p></div><span class="live"><span class="dot"></span> Live</span></div><div id="message" role="status">Start a workspace to begin.</div><div id="activity" role="log" aria-live="polite" class="activity"></div><h3>Audit records</h3><div id="audit" class="audit">Run the final check to see the audit trail.</div></aside>
+    </div>
+    <footer>LedgerBridge is an independent portfolio project. This demo is not a banking service. <a href="/v3/api-docs" target="_blank" rel="noopener">OpenAPI JSON ↗</a></footer>
+  </main>
+</body>
+</html>
