@@ -1,0 +1,21 @@
+{
+  "workers": 12,
+  "unique_transfer_requests": 30,
+  "successful_transfers": 25,
+  "rejected_overdrafts": 5,
+  "identical_concurrent_requests": 12,
+  "new_postings_for_identical_requests": 1,
+  "replayed": 11,
+  "seconds": 0.336,
+  "transfer_latency_median_ms": 107.39,
+  "transfer_latency_p95_ms": 225.78,
+  "customer_balance_minor": 900,
+  "recipient_balance_minor": 10100,
+  "reconciliation": {
+    "postingCount": 28,
+    "netLedgerMinor": 0,
+    "mismatchedAccounts": 0,
+    "balanced": true
+  },
+  "note": "Small correctness-oriented local CI smoke; latency is not a production capacity benchmark."
+}

@@ -85,3 +85,29 @@ Introduces PostgreSQL RLS on scoped banking tables and the ledger view, transact
 The first v0.4 run ([52593620032](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52593620032)) ran 21 Maven tests; 20 passed, and the expired-history cleanup test identified an unqualified table reference inside the existing trigger under the new hardened function search path. Corrected before revalidation. The Docker build also required removing its hardcoded v0.3 JAR filename. These failures are not considered release evidence.
 
 [Second v0.4 run 52593997296](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52593997296), commit `c56c27232bda55a125d47c50eebd4eb5c54310cb`, passed 21/21 Maven tests, all live browser, concurrency, accessibility, database isolation/guard, logical restore and database outage checks. The application image had zero high/critical findings, but the newly introduced PostgreSQL image gate found **33** high/critical entries (three Alpine BusyBox package findings and 30 Go standard-library findings in the startup privilege-drop binary, including one critical). The Docker database image is updated to patch installed Alpine packages and switch the startup helper to Alpine's native su-exec utility; the server remains PostgreSQL 16. The actual image must be rescanned; no exclusions or severity changes are used.
+
+
+The next image-hardening run [52595108877](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52595108877) passed both jobs, including zero high/critical findings on the rebuilt app and PostgreSQL images. The final UX polish retained the same security controls and revised navigation, completed-step language and skip-link handling.
+
+### Final v0.4 validation — 29 December 2026
+
+[CI run 52595476881](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52595476881) passed both jobs for runtime commit `67cd0c28eb654c0f459c3920789f3a98a19c88c2`. This documentation/evidence follow-up changes no runtime code.
+
+| Gate | Observed result |
+| --- | --- |
+| Maven, Java 21, PostgreSQL 16, Flyway V1–V4 | 21/21 (19 integration, 2 unit); zero failures/errors/skips |
+| Compose and privileges | Both application and PostgreSQL server run non-root; dedicated migration owner, restricted runtime DB role |
+| RLS | Zero unscoped or cross-workspace rows for scoped tables; cross-workspace writes denied; view honors scope; scope resets at commit and rollback |
+| Ledger commit invariants | Cached balance tamper and posting without audit rejected; both balance legs and audit roll back on failure |
+| Cleanup | Direct runtime DELETE and expiry UPDATE denied; bound maintenance function respects expiry grace |
+| Logical backup and restore | Restored 7 workspaces, 21 accounts, 40 postings, 73 audit records; exact source summary match, zero mismatches, net ledger zero, no missing posting audits; restored RLS verified |
+| Browser | Manual and one-click walkthrough, insufficient funds, pre/post-commit lost response, visible retained operation key, safe replay, balance refresh, CSV/filter/search, keyboard skip link and section navigation, desktop/mobile and Swagger |
+| Concurrent transfers | 30 unique: 25 accepted, 5 rejected; 12 simultaneous identical requests: one posting, 11 replays; zero net and balance mismatches |
+| PostgreSQL outage | HTTP 503 during interruption, 200 after recovery; original key replayed the same posting without another debit |
+| Automated accessibility | axe-core 4.10.3: zero violations in initial and completed desktop and mobile states |
+| Application image | Trivy HIGH/CRITICAL, zero findings in runtime OS and application JAR |
+| PostgreSQL image | Trivy HIGH/CRITICAL, zero findings in rebuilt Alpine database image; no exclusions |
+
+Raw machine-readable evidence: [database isolation/backup](evidence/v0.4/database-guards-report.json), [concurrency](evidence/v0.4/concurrency-report.json), [resilience](evidence/v0.4/resilience-report.json), [accessibility](evidence/v0.4/accessibility-report.json), [application image scan](evidence/v0.4/trivy-report.txt), [database image scan](evidence/v0.4/trivy-postgres-report.txt). Actual Chromium captures: [completed sandbox](screenshots/ledgerbridge-v04-sandbox.png), [transaction report](screenshots/ledgerbridge-v04-report.png).
+
+These are point-in-time results on a disposable local CI stack, not an independent penetration test, production banking certification, manual accessibility audit, or load/capacity benchmark. RLS protects against missing query scope, not arbitrary SQL with a compromised runtime credential. Hosting, TLS/secret/edge controls in the public environment, deployed smoke tests and owner publication approval are pending. The showreel is intentionally deferred until after the product and hosted demo are reviewed.

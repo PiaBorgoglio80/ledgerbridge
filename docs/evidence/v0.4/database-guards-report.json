@@ -1,0 +1,23 @@
+{
+  "runtime_rls_unscoped_rows": 0,
+  "cross_workspace_rows": 0,
+  "ledger_view_scope_enforced": true,
+  "scope_reset_after_commit": true,
+  "scope_reset_after_rollback": true,
+  "cross_workspace_write_denied": true,
+  "balance_tampering_rejected": true,
+  "direct_delete_and_expiry_update_denied": true,
+  "cleanup_respects_grace_period": true,
+  "backup_restore_exact_summary_match": true,
+  "restored_rls_enforced": true,
+  "restored_summary": {
+    "workspaces": 7,
+    "accounts": 21,
+    "postings": 40,
+    "audit_entries": 73,
+    "mismatches": 0,
+    "net_ledger_minor": 0,
+    "missing_audit": 0
+  },
+  "note": "Disposable local Compose only; database-level query-scope guard, not arbitrary SQL credential compromise protection or production disaster recovery."
+}

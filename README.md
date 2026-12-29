@@ -2,13 +2,11 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** private v0.4 review candidate; validation pending for the new database and recovery controls. The previous v0.3 runtime passed 19 automated tests, real Docker Compose/Chromium, controlled concurrency, database outage/recovery, automated accessibility and the enforced high/critical application-image scan. Public deployment is pending owner review and hosted validation. Not a production banking system.
+**Status:** private v0.4 release candidate validated in CI with Java 21, Spring Boot 4.2.1 and PostgreSQL 16. **21/21 automated tests passed**, including live Docker/Chromium, concurrency, database role isolation, commit-time accounting checks, logical restore, outage recovery, accessibility checks and enforced application/database image scans. Public deployment and owner review remain pending. Not a production banking system.
 
-![LedgerBridge v0.3 — real guided demo, captured in Chromium](docs/screenshots/ledgerbridge-v03.png)
+![LedgerBridge v0.4 — real reconciled transaction report](docs/screenshots/ledgerbridge-v04-report.png)
 
-![Reviewer report with reconciled fictional balances, filters and CSV download](docs/screenshots/ledgerbridge-report.png)
-
-[CI run and genuine demo recording](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52590441747) · [Validation results and preserved reports](docs/VALIDATION.md#final-v03-validation--29-december-2026) (GitHub sign-in and repository access required during private review; CI artifacts have limited retention).
+[See the full guided demo and transaction sandbox](docs/screenshots/ledgerbridge-v04-sandbox.png) · [CI run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52595476881) · [Validation results and preserved reports](docs/VALIDATION.md#final-v04-validation--29-december-2026) (GitHub access required during private review).
 
 ## What it demonstrates
 

@@ -1,0 +1,15 @@
+{
+  "health_during_outage": 503,
+  "operation_during_outage": 503,
+  "health_after_recovery": 200,
+  "original_key_retry": true,
+  "replay_same_posting": true,
+  "customer_balance_minor": 7500,
+  "recipient_balance_minor": 2500,
+  "reconciliation": {
+    "postingCount": 2,
+    "netLedgerMinor": 0,
+    "mismatchedAccounts": 0,
+    "balanced": true
+  }
+}
