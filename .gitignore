@@ -5,3 +5,5 @@
 *.iml
 *.log
 .DS_Store
+
+/qa/screenshots/

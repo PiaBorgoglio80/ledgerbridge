@@ -2,7 +2,7 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** initial implementation, pending full integration validation. Not a production banking system.
+**Status:** initial private review build; integration tests passed, browser smoke validation in progress. Not a production banking system.
 
 ## What it demonstrates
 
