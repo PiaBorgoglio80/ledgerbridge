@@ -3,37 +3,81 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="LedgerBridge — a guided digital banking API demonstration with fictional funds.">
-  <title>LedgerBridge | Digital banking API</title>
+  <meta name="description" content="LedgerBridge — explore a simulated digital banking ledger, from KYC to reconciliation.">
+  <title>LedgerBridge | Banking engineering sandbox</title>
   <link rel="stylesheet" href="/demo.css">
   <script src="/demo.js" defer></script>
 </head>
 <body>
-  <header class="top"><a class="brand" href="/"><span class="brandmark" aria-hidden="true">LB</span><span>LedgerBridge<small>Banking API</small></span></a><a class="api-link" href="/swagger-ui.html" target="_blank" rel="noopener">Open API explorer ↗</a></header>
+  <header class="top">
+    <a class="brand" href="/" aria-label="LedgerBridge home"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><span>LedgerBridge</span></a>
+    <div class="top-right"><span class="demo-status"><span class="dot"></span> Simulation environment</span><a class="outline-link" href="/swagger-ui.html" target="_blank" rel="noopener">API reference <span aria-hidden="true">↗</span></a></div>
+  </header>
   <main>
-    <section class="intro"><div><p class="eyebrow">Digital banking · developer demo</p><h1>Follow the money.</h1><p class="lead">Explore a simulated account lifecycle, from identity approval to a balanced, auditable transfer.</p></div><div class="notice"><span class="dot"></span> Fictional funds only<br><small>Private, temporary workspace. No real KYC or payment processing.</small></div></section>
-    <section class="balances" aria-label="Demo balances">
-      <article class="balance"><p>Customer account</p><strong id="customer-balance">—</strong><small id="customer-state">Not opened</small></article>
-      <article class="balance"><p>Recipient account</p><strong id="recipient-balance">—</strong><small id="recipient-state">Waiting for workspace</small></article>
-      <article class="balance"><p>Ledger reconciliation</p><strong id="reconcile-state">—</strong><small id="reconcile-detail">Not checked</small></article>
+    <section class="intro">
+      <div><p class="eyebrow">Banking engineering sandbox</p><h1>Follow the money.</h1><p class="lead">From identity approval to a balanced ledger. Explore what happens behind each financial operation with the live API.</p></div>
+      <div class="notice"><span class="notice-symbol" aria-hidden="true">i</span><div><strong>Safe to explore</strong><p>Fictional funds only. Your isolated workspace expires after 30 minutes.</p></div></div>
+    </section>
+    <section class="overview" aria-label="Demo balances">
+      <article class="balance primary-balance"><div class="balance-label"><span>Customer balance</span><span class="currency"><span class="dot"></span> USD</span></div><strong id="customer-balance">—</strong><div class="balance-footer"><span id="customer-state">Account not opened</span><span class="mono" id="account-ref">••••</span></div></article>
+      <article class="balance">
+        <div class="balance-label"><span>Recipient balance</span><span class="mini-icon" aria-hidden="true">↙</span></div>
+        <strong id="recipient-balance">—</strong><div class="balance-footer"><span id="recipient-state">Waiting for workspace</span></div>
+      </article>
+      <article class="balance reconcile-card">
+        <div class="balance-label"><span>Ledger integrity</span><span class="mini-icon reconcile-icon" aria-hidden="true">✓</span></div>
+        <strong id="reconcile-state">—</strong><div class="balance-footer"><span id="reconcile-detail">Not checked</span></div>
+      </article>
     </section>
     <div class="layout">
-      <section class="panel"><div class="panelhead"><div><h2>Guided walkthrough</h2><p>Run each step against the live API.</p></div><span id="progress">0 / 8</span></div>
+      <section class="panel guide">
+        <div class="panel-head"><div><h2>Guided walkthrough</h2><p id="guide-caption">Eight operations. One real ledger.</p></div><span id="progress" class="progress-label">0 / 8</span></div>
+        <progress id="progress-bar" value="0" max="8" aria-label="Walkthrough progress"></progress>
         <ol id="steps" class="steps">
-          <li><div><h3>Create a workspace</h3><p>Provision fictional customer, reviewer and recipient profiles.</p></div><button data-step="0">Start demo</button></li>
-          <li><div><h3>Submit fictional KYC</h3><p>Record a demo identity reference, not personal data.</p></div><button data-step="1" disabled>Submit</button></li>
-          <li><div><h3>Review identity</h3><p>Switch to reviewer credentials and approve the case.</p></div><button data-step="2" disabled>Approve</button></li>
-          <li><div><h3>Open a USD account</h3><p>Only an approved customer can open an account.</p></div><button data-step="3" disabled>Open account</button></li>
-          <li><div><h3>Simulate a $250 deposit</h3><p>Post two equal, opposite entries against the clearing account.</p></div><button data-step="4" disabled>Deposit</button></li>
-          <li><div><h3>Transfer $75</h3><p>Debit the customer and credit the recipient atomically.</p></div><button data-step="5" disabled>Transfer</button></li>
-          <li><div><h3>Replay the same request</h3><p>Reuse its idempotency key: no extra debit or credit.</p></div><button data-step="6" disabled>Replay</button></li>
-          <li><div><h3>Reconcile and audit</h3><p>Verify that the ledger balances and inspect the transaction trail.</p></div><button data-step="7" disabled>Verify ledger</button></li>
+          <li><span class="step-index">01</span><div class="step-content"><h3>Create a workspace</h3><p>Isolated customer, reviewer and recipient.</p></div><button data-step="0" type="button">Start demo</button></li>
+          <li><span class="step-index">02</span><div class="step-content"><h3>Submit fictional KYC</h3><p>No personal documents or identity data.</p></div><button data-step="1" type="button" disabled>Submit</button></li>
+          <li><span class="step-index">03</span><div class="step-content"><h3>Review identity</h3><p>Approve using a separate reviewer role.</p></div><button data-step="2" type="button" disabled>Approve</button></li>
+          <li><span class="step-index">04</span><div class="step-content"><h3>Open an account</h3><p>Requires approved KYC.</p></div><button data-step="3" type="button" disabled>Open account</button></li>
+          <li><span class="step-index">05</span><div class="step-content"><h3>Simulate a $250 deposit</h3><p>Credit from the clearing account.</p></div><button data-step="4" type="button" disabled>Deposit</button></li>
+          <li><span class="step-index">06</span><div class="step-content"><h3>Transfer $75</h3><p>Atomic debit and credit.</p></div><button data-step="5" type="button" disabled>Transfer</button></li>
+          <li><span class="step-index">07</span><div class="step-content"><h3>Replay the request</h3><p>Same key, no second debit.</p></div><button data-step="6" type="button" disabled>Replay</button></li>
+          <li><span class="step-index">08</span><div class="step-content"><h3>Reconcile the ledger</h3><p>Validate balances and inspect audit.</p></div><button data-step="7" type="button" disabled>Verify ledger</button></li>
         </ol>
-        <div class="footer-actions"><button id="reset" class="secondary" disabled>Restart walkthrough</button><button id="copycustomer" class="secondary" disabled>Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled>Copy reviewer JWT</button></div>
+        <div class="guide-footer"><button id="reset" class="secondary" disabled type="button">Restart walkthrough</button><span id="session-expiry">No active workspace</span></div>
       </section>
-      <aside class="panel console"><div class="panelhead"><div><h2>API activity</h2><p>Actual responses, with credentials hidden.</p></div><span class="live"><span class="dot"></span> Live</span></div><div id="message" role="status">Start a workspace to begin.</div><div id="activity" role="log" aria-live="polite" class="activity"></div><h3>Audit records</h3><div id="audit" class="audit">Run the final check to see the audit trail.</div></aside>
+      <div class="detail-col">
+        <section class="panel ledger">
+          <div class="panel-head"><div><h2>Transaction ledger</h2><p>Every posting has two equal, opposite entries.</p></div><span class="live-indicator"><span class="dot"></span> Live data</span></div>
+          <div id="message" role="status" class="status-message">Start the demo to provision your workspace.</div>
+          <div class="flow-visual" aria-label="Money movement">
+            <div class="flow-node"><span class="node-label" id="debit-name">Debit account</span><strong id="debit-value">—</strong><span class="node-meta" id="debit-ref">Awaiting posting</span></div>
+            <div class="flow-link" aria-hidden="true"><span>→</span><small>USD</small></div>
+            <div class="flow-node credit"><span class="node-label" id="credit-name">Credit account</span><strong id="credit-value">—</strong><span class="node-meta" id="credit-ref">Awaiting posting</span></div>
+          </div>
+          <div class="flow-foot"><span id="posting-label">No postings yet</span><span id="idempotency-label"></span></div>
+          <div class="tabs" role="tablist" aria-label="Technical details">
+            <button type="button" id="tab-ledger" role="tab" aria-selected="true" aria-controls="pane-ledger" data-tab="ledger">Postings <span id="posting-count">0</span></button>
+            <button type="button" id="tab-audit" role="tab" aria-selected="false" aria-controls="pane-audit" data-tab="audit" tabindex="-1">Audit trail</button>
+            <button type="button" id="tab-requests" role="tab" aria-selected="false" aria-controls="pane-requests" data-tab="requests" tabindex="-1">API activity <span id="request-count">0</span></button>
+          </div>
+          <div id="pane-ledger" class="tab-pane" role="tabpanel" aria-labelledby="tab-ledger" tabindex="0"><div id="postings" class="empty">Postings appear here after a deposit or transfer.</div></div>
+          <div id="pane-audit" class="tab-pane" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" hidden><div id="audit" class="empty">Audit entries will appear once the workspace is created.</div></div>
+          <div id="pane-requests" class="tab-pane" role="tabpanel" aria-labelledby="tab-requests" tabindex="0" hidden><div id="activity" role="log" aria-live="polite" class="activity"><p class="empty">API calls will appear here. Credentials are never included.</p></div></div>
+        </section>
+        <section class="panel sandbox" id="sandbox" hidden>
+          <div class="panel-head"><div><h2>Transaction sandbox</h2><p>Make your own simulated movement. The same API and guardrails apply.</p></div></div>
+          <form id="transaction-form" class="transaction-form">
+            <label>Operation<select id="operation"><option value="transfer">Transfer to recipient</option><option value="deposit">Simulated deposit</option></select></label>
+            <label>Amount (USD)<input id="amount" inputmode="decimal" type="text" value="25.00" autocomplete="off" required aria-describedby="amount-hint"><small id="amount-hint">From $0.01 to $10,000.00</small></label>
+            <button id="submit-transaction" type="submit">Submit transaction</button>
+            <button id="retry-transaction" class="secondary" type="button" disabled>Replay last request</button>
+          </form>
+          <p id="sandbox-result" class="sandbox-result" role="status">Complete a movement to see its outcome.</p>
+        </section>
+        <section class="panel tools"><div><h2>For technical reviewers</h2><p>Open Swagger and authorize a temporary role to inspect responses directly.</p></div><div class="tool-actions"><a class="secondary link-button" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger ↗</a><button id="copycustomer" class="secondary" disabled type="button">Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled type="button">Copy reviewer JWT</button></div></section>
+      </div>
     </div>
-    <footer>LedgerBridge is an independent portfolio project. This demo is not a banking service. <a href="/v3/api-docs" target="_blank" rel="noopener">OpenAPI JSON ↗</a></footer>
+    <footer><span>LedgerBridge · Independent portfolio project. No real funds or identity data.</span><a href="/v3/api-docs" target="_blank" rel="noopener">OpenAPI specification ↗</a></footer>
   </main>
 </body>
 </html>

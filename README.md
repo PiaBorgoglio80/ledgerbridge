@@ -2,7 +2,7 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** initial private review build; integration tests and guided desktop/mobile browser checks passed. Not a production banking system.
+**Status:** private v0.2 review build; previous baseline passed; new quality gates are running. Not a production banking system.
 
 ## What it demonstrates
 
@@ -43,11 +43,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- Guided walkthrough: http://localhost:8080/
+- Guided walkthrough and transaction sandbox: http://localhost:8080/
 - Swagger explorer: http://localhost:8080/swagger-ui.html
 - Health: http://localhost:8080/actuator/health
 
-Compose enables disposable demonstration sessions. Each has fictional customer, recipient and reviewer roles, private accounts and a short lifetime. The guide keeps JWTs in memory and never stores them locally. API access requires an actual role-scoped bearer token. Outside the demo profile, provisioning and real financial integrations are intentionally unavailable.
+Compose enables disposable demonstration sessions. Each has fictional customer, recipient and reviewer roles, private accounts and a short lifetime. The guide keeps temporary credentials in memory only, hides them from the activity console and closes the workspace when restarted. API access requires an actual role-scoped bearer token. Outside the demo profile, provisioning and real financial integrations are intentionally unavailable.
 
 ## Example workflow
 
@@ -58,7 +58,8 @@ Compose enables disposable demonstration sessions. Each has fictional customer, 
 5. Deposit `{"amountMinor":25000}` using the transaction endpoint and an `Idempotency-Key` header.
 6. Transfer `{"destinationAccountId":"<recipient UUID>","amountMinor":7500}` with a **different** key.
 7. Repeat the identical transfer with the original key. The response reports `replayed: true` without another balance change.
-8. Reviewer examines `GET /api/reconciliation` and `GET /api/audit`.
+8. Reviewer examines `GET /api/reconciliation`, `GET /api/ledger/postings` and `GET /api/audit`.
+9. In the browser sandbox, submit a custom deposit or transfer and replay that exact request. All amounts are fictional.
 
 Amounts use USD cents: 25000 = $250.00. A key is scoped to the authenticated actor and workspace; changing the amount or destination under an existing key returns 409.
 
@@ -73,7 +74,7 @@ TEST_DATABASE_PASSWORD=ledgerbridge_test \
 mvn verify
 ```
 
-CI provisions PostgreSQL 16 and Java 21. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
+CI provisions PostgreSQL 16 and Java 21, builds the real Docker Compose stack, verifies the non-root runtime, runs desktop/mobile Chromium and a controlled concurrency smoke, and collects an image vulnerability report. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
 
 ## Limitations
 
@@ -84,4 +85,5 @@ A simulated, single-currency, bounded demonstration. No real identity data, paym
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security and demo boundaries](docs/SECURITY.md)
 - [Validation](docs/VALIDATION.md)
+- [Quality gates](docs/QUALITY-GATES.md)
 - [Interview guide (Spanish)](docs/INTERVIEW.es.md)

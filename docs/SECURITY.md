@@ -12,3 +12,12 @@
 - Reconciliation detects inconsistent materialized balances. An attacker with database write access could tamper with both balances and postings; a real ledger needs role separation, backups, append-only controls and independent monitoring.
 
 The project is not financial, accounting, security or regulatory advice. All balances and transfers are fictional.
+
+## V2 hardening in the review build
+
+- JWTs additionally require the ledgerbridge-api audience and an expiry claim; the configured timestamp validator has zero clock skew for this single-instance demo. The API returns a correlation ID on requests and consistent JSON for business, validation and authentication errors.
+- Incoming POST bodies to the API are bounded at 8 KiB, nonempty bodies must be JSON, and Jackson rejects scalar coercion, fractional integers, duplicate JSON fields, trailing JSON values and numeric enums. Validation still enforces domain-level ranges.
+- Process-wide, bounded sliding windows limit login and demo admissions without trusting spoofable forwarding headers or storing an unbounded map of IP addresses. This is intentionally coarse and can reject legitimate traffic during saturation. It is not equivalent to distributed edge throttling or resistance to slow-client DoS.
+- Browser content policy restricts resources to the same origin (inline styles allowed for Swagger), excludes plugins and framing, and sets a no-referrer policy. Session tokens and fictional passwords are never persisted or displayed in the request activity panel.
+- Closing a demo session expires that workspace for every role. The posting and audit records can be purged only after the expiry grace period; the database trigger is not a protection against a privileged database administrator.
+- The image is scanned in CI for known high/critical library and OS vulnerabilities. Results must be reviewed; a scanner cannot establish absence of vulnerabilities or substitute for penetration testing and a security review.

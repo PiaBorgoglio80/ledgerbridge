@@ -12,6 +12,13 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+      accept-float-as-int: false
+      fail-on-trailing-tokens: true
+      fail-on-numbers-for-enums: true
+    parser:
+      strict-duplicate-detection: true
+    mapper:
+      allow-coercion-of-scalars: false
 server:
   port: ${PORT:8080}
   error:
@@ -30,7 +37,13 @@ ledgerbridge:
   demo-enabled: ${DEMO_ENABLED:false}
   demo-max-workspaces: 24
   demo-session-minutes: 30
+  login-budget: 30
+  demo-request-budget: 24
 springdoc:
   swagger-ui:
     persist-authorization: false
     operations-sorter: alpha
+
+logging:
+  pattern:
+    level: "%5p [request:%X{requestId}]"

@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties={
     "ledgerbridge.demo-enabled=true",
+    "ledgerbridge.demo-request-budget=200",
+    "ledgerbridge.login-budget=200",
     "ledgerbridge.jwt-secret=test-only-signing-key-with-at-least-32-bytes",
     "spring.datasource.url=${TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/ledgerbridge_test}",
     "spring.datasource.username=${TEST_DATABASE_USER:ledgerbridge}",
@@ -30,6 +32,8 @@ class BankIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate db;
+    @Autowired org.springframework.security.oauth2.jwt.JwtEncoder encoder;
+    @Autowired com.ledgerbridge.bank.DemoService demos;
 
     @BeforeEach void clearTestDb() {
         assertThat(db.queryForObject("SELECT current_database()",String.class)).isEqualTo("ledgerbridge_test");
@@ -141,5 +145,74 @@ class BankIntegrationTest {
     @Test void openApiAndGuideAvailable() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
         mvc.perform(get("/index.html")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Guided walkthrough")));
+    }
+
+    @Test void malformedAmountsAndRequestBodyAreRejected() throws Exception {
+        Demo d=demo();String a=open(d);
+        String path="/api/accounts/"+a+"/deposits";
+        for(String body:List.of("{\"amountMinor\":12.9}","{\"amountMinor\":\"12\"}","{\"amountMinor\":10,\"amountMinor\":20}","{\"amountMinor\":10} {}"))
+            mvc.perform(post(path).header("Authorization","Bearer "+d.token("customer")).header("Idempotency-Key","bad-amount-01").contentType("application/json").content(body))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST")).andExpect(jsonPath("$.requestId").isNotEmpty());
+        mvc.perform(post(path).header("Authorization","Bearer "+d.token("customer")).contentType("application/json").content(" ".repeat(8193)))
+            .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+        mvc.perform(post(path).header("Authorization","Bearer "+d.token("customer")).contentType("text/plain").content("100"))
+            .andExpect(status().isUnsupportedMediaType());
+        assertThat(balance(d,"customer")).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM postings",Long.class)).isZero();
+    }
+    @Test void jwtAudienceAndExactExpiryAndHeaders() throws Exception {
+        Demo d=demo();
+        var now=java.time.Instant.now();
+        var user=d.data().get("customer").get("token").get("userId").asText();
+        var jwtHeader=org.springframework.security.oauth2.jwt.JwsHeader.with(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
+        for(var claims : List.of(
+            org.springframework.security.oauth2.jwt.JwtClaimsSet.builder().issuer("ledgerbridge").subject(user).audience(List.of("another-api")).issuedAt(now.minusSeconds(5)).expiresAt(now.plusSeconds(60)).build(),
+            org.springframework.security.oauth2.jwt.JwtClaimsSet.builder().issuer("ledgerbridge").subject(user).audience(List.of("ledgerbridge-api")).issuedAt(now.minusSeconds(60)).expiresAt(now.minusSeconds(2)).build()
+        )){
+            String token=encoder.encode(org.springframework.security.oauth2.jwt.JwtEncoderParameters.from(jwtHeader,claims)).getTokenValue();
+            mvc.perform(req(get("/api/accounts"),token,null)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        }
+        var response=mvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized()).andExpect(header().exists("X-Request-Id")).andReturn().getResponse();
+        assertThat(json.readTree(response.getContentAsString()).get("requestId").asText()).isEqualTo(response.getHeader("X-Request-Id"));
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(header().exists("Content-Security-Policy")).andExpect(header().string("X-Content-Type-Options","nosniff"));
+    }
+    @Test void historyGuardAndDemoClose() throws Exception {
+        Demo d=demo();String a=open(d);deposit(d,a,5000,"guard-deposit");
+        UUID w=UUID.fromString(d.data().get("workspaceId").asText());
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+            ()->db.update("UPDATE postings SET amount_minor=1 WHERE workspace_id=?",w));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+            ()->db.update("DELETE FROM audit_entries WHERE workspace_id=?",w));
+        // Existing rows and foreign keys do not allow a customer-to-customer
+        // posting to be mislabelled as a deposit.
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+            ()->db.update("""
+                INSERT INTO postings(id,workspace_id,actor_id,debit_account_id,credit_account_id,amount_minor,kind,idempotency_key,request_hash)
+                VALUES (?,?,?,?,?,1,'DEPOSIT','fake-deposit',?)
+                """,UUID.randomUUID(),w,UUID.fromString(d.data().get("customer").get("token").get("userId").asText()),
+                UUID.fromString(a),UUID.fromString(d.recipient()),"a".repeat(64)));
+        mvc.perform(req(get("/api/ledger/postings"),d.token("reviewer"),null)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(req(get("/api/ledger/postings"),d.token("customer"),null)).andExpect(status().isForbidden());
+        mvc.perform(req(delete("/api/demo/sessions/current"),d.token("customer"),null)).andExpect(status().isNoContent());
+        mvc.perform(req(get("/api/accounts"),d.token("customer"),null)).andExpect(status().isUnauthorized());
+        mvc.perform(req(get("/api/audit"),d.token("reviewer"),null)).andExpect(status().isUnauthorized());
+    }
+    @Test void detectsBalanceTampering() throws Exception {
+        Demo d=demo();String a=open(d);deposit(d,a,1000,"reconcile-guard");
+        db.update("UPDATE accounts SET balance_minor=balance_minor+1 WHERE id=?",UUID.fromString(a));
+        mvc.perform(req(get("/api/reconciliation"),d.token("reviewer"),null)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.balanced").value(false)).andExpect(jsonPath("$.mismatchedAccounts").value(1));
+    }
+
+    @Test void expiredHistoryIsPurgedOnlyAfterGrace() throws Exception {
+        Demo d=demo();String a=open(d);deposit(d,a,5000,"purge-guard");
+        UUID w=UUID.fromString(d.data().get("workspaceId").asText());
+        db.update("UPDATE workspaces SET expires_at=now()-interval '1 minute' WHERE id=?",w);
+        demos.cleanup();
+        assertThat(db.queryForObject("SELECT count(*) FROM postings WHERE workspace_id=?",Long.class,w)).isEqualTo(1L);
+        db.update("UPDATE workspaces SET expires_at=now()-interval '6 minutes' WHERE id=?",w);
+        demos.cleanup();
+        assertThat(db.queryForObject("SELECT count(*) FROM workspaces WHERE id=?",Long.class,w)).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM postings WHERE workspace_id=?",Long.class,w)).isZero();
     }
 }

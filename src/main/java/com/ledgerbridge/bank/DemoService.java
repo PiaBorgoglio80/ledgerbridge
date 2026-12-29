@@ -51,6 +51,14 @@ public class DemoService {
         bank.audit(new Identity(reviewer.token().userId(),w,"REVIEWER"),"DEMO_CREATED",w,"Fictional recipient pre-approved");
         return new Session(w,expires,customer,reviewer,recipient,recipientAccount);
     }
+    @Transactional
+    public void close(Identity actor) {
+        if(!enabled) throw ApiException.missing();
+        var active=db.queryForList("SELECT id FROM workspaces WHERE id=? AND expires_at>now() FOR UPDATE",UUID.class,actor.workspaceId());
+        if(active.isEmpty()) throw ApiException.unauthorized();
+        bank.audit(actor,"DEMO_CLOSED",actor.workspaceId(),"Temporary workspace closed");
+        db.update("UPDATE workspaces SET expires_at=now() WHERE id=?",actor.workspaceId());
+    }
     private DemoActor makeActor(UUID w,String role,String label) {
         UUID id=UUID.randomUUID();
         String email=label+"-"+id+"@ledgerbridge.invalid";

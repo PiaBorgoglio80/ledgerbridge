@@ -21,3 +21,7 @@ The run includes screenshots and test reports as the `test-reports` artifact.
 ## Pending
 
 Docker-image smoke, a dependency/security assessment, deeper browser coverage, and public deployment have not yet been verified. This is a limited fictional banking prototype, not production readiness or regulatory compliance.
+
+## V0.2 review candidate
+
+New contract/security tests, migration guards, cleanup/revocation, custom transaction sandbox, browser tests and container/concurrency checks are included in the candidate. Results will be recorded against the tested commit when CI completes.

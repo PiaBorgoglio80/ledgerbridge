@@ -7,3 +7,6 @@
 .DS_Store
 
 /qa/screenshots/
+/qa/__pycache__/
+/qa/concurrency-report.json
+/qa/trivy-report.txt

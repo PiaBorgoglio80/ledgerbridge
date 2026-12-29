@@ -159,6 +159,10 @@ public class BankService {
         return db.query("SELECT * FROM audit_entries WHERE workspace_id=? ORDER BY id DESC LIMIT 150",
             (r,n)->new Audit(r.getLong("id"),r.getObject("actor_id",UUID.class),r.getString("action"),r.getObject("subject_id",UUID.class),r.getString("detail"),date(r,"created_at")),actor.workspaceId());
     }
+    public List<Posting> postings(Identity actor) {
+        actor.require("REVIEWER");
+        return db.query("SELECT * FROM postings WHERE workspace_id=? ORDER BY created_at DESC,id DESC LIMIT 100",BankService::postingRow,actor.workspaceId());
+    }
     public Reconciliation reconcile(Identity actor) {
         actor.require("REVIEWER");
         return db.queryForObject("""

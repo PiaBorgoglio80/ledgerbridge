@@ -48,3 +48,9 @@ erDiagram
 ```
 
 Audit and posting records have no mutation endpoints. They are temporary demo records, not a legally compliant immutable general ledger. Expired workspace data is deleted by an explicit scheduled job.
+
+## V2 guardrails and reviewer experience
+
+The second migration protects the semantics of each posting at insertion (customer actor, deposit from clearing to its owner, transfer from its owner's account to a customer). Posting and audit history reject ordinary SQL updates and reject deletes until the workspace has expired past the cleanup grace period. These are application-level database guardrails; the database owner can still modify schema or bypass controls. Reconciliation independently detects disagreement between materialized account balances and the posting-derived entries.
+
+The guided interface calls the same API as Swagger, follows the two sides of the most recent posting, retrieves real audit and posting lists, and can replay custom transactions after the initial tour. Session closure expires all three demo roles. A global bounded sliding window caps login/demo requests per process; database admission limits remain the authoritative cross-session capacity check. Request bodies are bounded at 8 KiB and error responses have a server-generated correlation ID.
