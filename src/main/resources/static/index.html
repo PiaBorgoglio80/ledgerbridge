@@ -9,11 +9,12 @@
   <script src="/demo.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="top">
     <a class="brand" href="/" aria-label="LedgerBridge home"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><span>LedgerBridge</span></a>
     <div class="top-right"><span class="demo-status"><span class="dot"></span> Simulation environment</span><a class="outline-link" href="/swagger-ui.html" target="_blank" rel="noopener">API reference <span aria-hidden="true">↗</span></a></div>
   </header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <section class="intro">
       <div><p class="eyebrow">Banking engineering sandbox</p><h1>Follow the money.</h1><p class="lead">From identity approval to a balanced ledger. Explore what happens behind each financial operation with the live API.</p></div>
       <div class="notice"><span class="notice-symbol" aria-hidden="true">i</span><div><strong>Safe to explore</strong><p>Fictional funds only. Your isolated workspace expires after 30 minutes.</p></div></div>
@@ -32,6 +33,7 @@
     <div class="layout">
       <section class="panel guide">
         <div class="panel-head"><div><h2>Guided walkthrough</h2><p id="guide-caption">Eight operations. One real ledger.</p></div><span id="progress" class="progress-label">0 / 8</span></div>
+        <div class="guide-actions"><button id="auto-demo" type="button"><span aria-hidden="true">▷</span> Run guided demo</button><span id="auto-hint">Or complete each step manually.</span></div>
         <progress id="progress-bar" value="0" max="8" aria-label="Walkthrough progress"></progress>
         <ol id="steps" class="steps">
           <li><span class="step-index">01</span><div class="step-content"><h3>Create a workspace</h3><p>Isolated customer, reviewer and recipient.</p></div><button data-step="0" type="button">Start demo</button></li>
@@ -77,6 +79,34 @@
         <section class="panel tools"><div><h2>For technical reviewers</h2><p>Open Swagger and authorize a temporary role to inspect responses directly.</p></div><div class="tool-actions"><a class="secondary link-button" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger ↗</a><button id="copycustomer" class="secondary" disabled type="button">Copy customer JWT</button><button id="copyreviewer" class="secondary" disabled type="button">Copy reviewer JWT</button></div></section>
       </div>
     </div>
+    <section class="panel operations" aria-labelledby="operations-heading">
+      <div class="panel-head"><div><h2 id="operations-heading">Service diagnostics</h2><p>Live health check and measurements from this browser session.</p></div><button class="secondary" id="refresh-health" type="button">Check health</button></div>
+      <div class="diagnostics-grid">
+        <div><span>API &amp; database health</span><strong id="health-state">Checking…</strong><small id="health-detail">Checking the health endpoint.</small></div>
+        <div><span>Latest API response</span><strong id="last-latency">—</strong><small id="last-http">No banking request yet.</small></div>
+        <div><span>Session requests</span><strong id="session-requests">0</strong><small id="session-errors">0 unsuccessful responses</small></div>
+      </div>
+      <p class="diagnostics-note">Browser timings include network latency. They are not server-wide performance metrics.</p>
+    </section>
+    <section id="report-panel" class="panel report-panel" hidden aria-labelledby="report-heading">
+      <div class="panel-head report-head"><div><h2 id="report-heading" tabindex="-1">Transaction report</h2><p>Review the real workspace ledger, filter its postings and export a CSV.</p></div><button id="refresh-report" type="button" class="secondary">Refresh report</button></div>
+      <div class="report-summary">
+        <div class="report-stat"><span>Simulated deposits</span><strong id="report-deposits">—</strong><small id="report-deposit-count">0 deposits</small><div class="bar-track" aria-hidden="true"><i id="deposit-bar" class="bar-fill"></i></div></div>
+        <div class="report-stat"><span>Internal transfers</span><strong id="report-transfers">—</strong><small id="report-transfer-count">0 transfers</small><div class="bar-track" aria-hidden="true"><i id="transfer-bar" class="bar-fill transfer-bar"></i></div></div>
+        <div class="report-stat integrity-stat"><span>Ledger reconciliation</span><strong id="report-integrity">—</strong><small id="report-integrity-detail">Awaiting snapshot</small></div>
+      </div>
+      <form id="report-form" class="report-filters">
+        <label>Posting type<select id="report-kind"><option value="ALL">All postings</option><option value="DEPOSIT">Deposits</option><option value="TRANSFER">Transfers</option></select></label>
+        <label>Search reference<input id="report-query" type="search" maxlength="36" placeholder="Posting or account ID" autocomplete="off" pattern="[0-9a-fA-F\-]{0,36}" aria-describedby="report-search-hint"><small id="report-search-hint">Hexadecimal ID or fragment.</small></label>
+        <button id="apply-report" type="submit">Apply filters</button>
+        <button id="export-report" class="secondary" type="button" disabled>Download CSV</button>
+      </form>
+      <p id="report-status" class="report-status" role="status">Complete the walkthrough to load the report.</p>
+      <div class="report-table-wrap" role="region" aria-label="Matching transaction postings" tabindex="0">
+        <table class="report-table"><caption class="sr-only">Transaction postings in the selected report</caption><thead><tr><th scope="col">Posting</th><th scope="col">Type</th><th scope="col">Account movement</th><th scope="col">Time (UTC)</th><th scope="col" class="numeric">Amount (USD)</th></tr></thead><tbody id="report-rows"><tr><td colspan="5">No report loaded.</td></tr></tbody></table>
+      </div>
+      <div class="report-meta"><span id="report-matches">0 matching postings</span><span id="report-time">Snapshot not loaded</span></div>
+    </section>
     <footer><span>LedgerBridge · Independent portfolio project. No real funds or identity data.</span><a href="/v3/api-docs" target="_blank" rel="noopener">OpenAPI specification ↗</a></footer>
   </main>
 </body>

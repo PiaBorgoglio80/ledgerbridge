@@ -48,3 +48,7 @@ The source image scan covers the application image, not a deployed infrastructur
 Publication remains pending owner review, hosting configuration, and a smoke test in the deployed environment.
 
 Cloud hosting, independently reviewed security, regulatory compliance and production capacity are not verified.
+
+## V0.3 review candidate
+
+The next release adds reviewer reporting/export, bounded request telemetry, one-click walkthrough, explicit unknown-outcome recovery, deeper authorization and rollback tests, database restart verification, automated accessibility and a live-browser demo video. Run the full CI pipeline to record actual results; new checks are not claimed passed until the exact runtime commit is validated.

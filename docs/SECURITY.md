@@ -21,3 +21,10 @@ The project is not financial, accounting, security or regulatory advice. All bal
 - Browser content policy restricts resources to the same origin (inline styles allowed for Swagger), excludes plugins and framing, and sets a no-referrer policy. Session tokens and fictional passwords are never persisted or displayed in the request activity panel.
 - Closing a demo session expires that workspace for every role. The posting and audit records can be purged only after the expiry grace period; the database trigger is not a protection against a privileged database administrator.
 - The image is scanned in CI for known high/critical library and OS vulnerabilities. Results must be reviewed; a scanner cannot establish absence of vulnerabilities or substitute for penetration testing and a security review.
+
+## v0.3 report and operational controls
+
+- Reviewer identity is resolved from the database; report SQL inherits workspace scope and cannot select another workspace by request parameter. CSV fields are server-generated UUIDs, fixed enums, integer minor units and ISO timestamps, which cannot inject spreadsheet formulas.
+- API responses, including report errors and exports, are marked no-store. Error contracts use stable codes and request IDs instead of database messages or stack traces. A retryable 503 includes Retry-After.
+- Global metrics endpoints are not accessible to demo customers or reviewers. HTTP metrics use bounded route templates, method and status class, while request logs exclude payloads, credentials, queries and raw dynamic paths. Browser-level diagnostics are explicitly not system-wide performance metrics.
+- Loss of an HTTP response is an ambiguous outcome, so the browser requires replay using the original key. A confirmed mutation and an unsuccessful read refresh are separate outcomes.

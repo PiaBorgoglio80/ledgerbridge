@@ -44,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and start the real Docker Compose stack
+        id: stack
         run: |
           docker compose build --pull
           docker compose up -d
@@ -53,15 +54,30 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8080/actuator/health
           test "$(docker compose exec -T api id -u)" != 0
-      - name: Install Chromium
+      - name: Install Chromium and accessibility tooling
+        id: chromium
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
-      - name: Browser and concurrency smoke
-        run: |
-          python qa/browser_smoke.py
-          python qa/concurrency_smoke.py
+          npm install --prefix /tmp/ledgerbridge-axe --no-save --no-package-lock axe-core@4.10.3
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Browser and lost-response recovery
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        run: python qa/browser_smoke.py
+      - name: Concurrency smoke
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/concurrency_smoke.py
+      - name: Automated accessibility
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        run: python qa/accessibility_smoke.py
+      - name: Record actual product demo
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        run: python qa/showcase.py
+      - name: Database outage and recovery
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/resilience_smoke.py
       - name: Scan the actual application image for known high or critical vulnerabilities
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: image
@@ -81,6 +97,7 @@ jobs:
             qa/screenshots/
             qa/*-report.json
             qa/trivy-report.txt
+            qa/showcase/ledgerbridge-demo.mp4
       - name: Stop the disposable stack
         if: always()
         run: |

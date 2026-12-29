@@ -1,5 +1,6 @@
 """Verify real UI operations against the running service; never mock API data."""
 import os
+import csv
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -54,6 +55,55 @@ with sync_playwright() as p:
     expect(page.locator("#customer-balance")).to_have_text("$150.00")
     expect(page.locator("#reconcile-detail")).to_have_text("3 postings · 0 mismatched accounts")
     page.screenshot(path=str(OUT / "03-sandbox.png"), full_page=True)
+    # The API commits a real transfer; the browser deliberately loses only its response.
+    received=[]
+    def lose_response(route):
+        upstream=route.fetch(timeout=20000)
+        assert upstream.status==200
+        received.append(upstream.json())
+        route.abort("failed")
+    page.route("**/api/accounts/*/transfers",lose_response,times=1)
+    page.locator("#amount").fill("25.00")
+    page.get_by_role("button",name="Submit transaction").click()
+    expect(page.locator("#sandbox-result")).to_contain_text("Outcome unknown",timeout=20000)
+    expect(page.get_by_role("button",name="Submit transaction")).to_be_disabled()
+    expect(page.get_by_role("button",name="Replay last request")).to_be_enabled()
+    assert len(received)==1 and not received[0]["replayed"]
+    page.get_by_role("button",name="Replay last request").click()
+    expect(page.locator("#sandbox-result")).to_contain_text("Replay confirmed",timeout=20000)
+    expect(page.locator("#customer-balance")).to_have_text("$125.00")
+    expect(page.locator("#recipient-balance")).to_have_text("$125.00")
+    expect(page.locator("#reconcile-detail")).to_have_text("4 postings · 0 mismatched accounts")
+    assert received[0]["posting"]["id"][:8].upper() in page.locator("#posting-label").inner_text()
+    # Report data and filtered, reviewer-authenticated CSV originate from the backend.
+    expect(page.locator("#report-deposits")).to_have_text("$250.00")
+    expect(page.locator("#report-transfers")).to_have_text("$125.00")
+    expect(page.locator("#report-matches")).to_have_text("4 of 4 postings")
+    expect(page.locator("#health-state")).to_have_text("Operational")
+    page.locator("#report-kind").select_option("DEPOSIT")
+    expect(page.get_by_role("button",name="Download CSV")).to_be_disabled()
+    page.get_by_role("button",name="Apply filters").click()
+    expect(page.locator("#report-matches")).to_have_text("1 of 4 postings")
+    expect(page.locator("#report-rows tr")).to_have_count(1)
+    with page.expect_download() as dl:
+        page.get_by_role("button",name="Download CSV").click()
+    download=dl.value
+    assert download.suggested_filename=="ledgerbridge-transactions.csv"
+    with open(download.path(),newline="",encoding="utf-8") as f:
+        entries=list(csv.DictReader(f))
+    assert len(entries)==1 and entries[0]["kind"]=="DEPOSIT" and entries[0]["amount_minor"]=="25000"
+    page.locator("#report-kind").select_option("ALL")
+    page.locator("#report-query").fill(received[0]["posting"]["id"][:8])
+    page.get_by_role("button",name="Apply filters").click()
+    expect(page.locator("#report-matches")).to_have_text("1 of 4 postings")
+    expect(page.locator("#report-rows")).to_contain_text(received[0]["posting"]["id"][:8].upper())
+    page.locator("#report-query").fill("-"*36)
+    page.get_by_role("button",name="Apply filters").click()
+    expect(page.locator("#report-matches")).to_have_text("0 of 4 postings")
+    page.locator("#report-query").fill("")
+    page.get_by_role("button",name="Apply filters").click()
+    expect(page.locator("#report-matches")).to_have_text("4 of 4 postings")
+    page.locator("#report-panel").screenshot(path=str(OUT / "05-report.png"))
     page.get_by_role("tab", name="API activity").click()
     expect(page.locator("#pane-requests")).to_be_visible()
     page.locator("#tab-requests").press("ArrowLeft")
@@ -67,9 +117,9 @@ with sync_playwright() as p:
     mobile.goto(BASE)
     expect(mobile.get_by_role("button", name="Start demo")).to_be_enabled()
     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile page overflows"
-    for i,step in enumerate(STEPS):
-        mobile.get_by_role("button", name=step, exact=True).click()
-        expect(mobile.locator("#progress")).to_have_text(f"{i+1} / 8", timeout=20000)
+    mobile.get_by_role("button",name="Run guided demo").click()
+    expect(mobile.locator("#progress")).to_have_text("8 / 8", timeout=35000)
+    expect(mobile.locator("#report-matches")).to_have_text("2 of 2 postings")
     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile results overflow"
     expect(mobile.locator("#reconcile-state")).to_have_text("Balanced")
     mobile.screenshot(path=str(OUT / "04-mobile.png"), full_page=True)
@@ -82,4 +132,4 @@ with sync_playwright() as p:
     expect(swagger.get_by_role("button",name="Authorize",exact=True)).to_be_visible()
     browser.close()
 
-print("Browser passed: 8 guided steps, posting visualization, sandbox rejection/success/replay, credential redaction, tabs, revocation, mobile, Swagger.")
+print("Browser passed: manual and one-click guides, sandbox errors/replay, lost response and real idempotent recovery, report search/filter/CSV, health, redaction, tabs, revocation, mobile, Swagger.")

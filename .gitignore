@@ -10,3 +10,6 @@
 /qa/__pycache__/
 /qa/concurrency-report.json
 /qa/trivy-report.txt
+
+/qa/*-report.json
+/qa/showcase/

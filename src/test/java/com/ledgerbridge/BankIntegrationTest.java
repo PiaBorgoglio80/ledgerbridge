@@ -32,6 +32,7 @@ class BankIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate db;
+    @Autowired io.micrometer.core.instrument.MeterRegistry metrics;
     @Autowired org.springframework.security.oauth2.jwt.JwtEncoder encoder;
     @Autowired com.ledgerbridge.bank.DemoService demos;
 
@@ -214,5 +215,110 @@ class BankIntegrationTest {
         demos.cleanup();
         assertThat(db.queryForObject("SELECT count(*) FROM workspaces WHERE id=?",Long.class,w)).isZero();
         assertThat(db.queryForObject("SELECT count(*) FROM postings WHERE workspace_id=?",Long.class,w)).isZero();
+    }
+
+    @Test void reportTotalsFiltersExportAndPermissions() throws Exception {
+        Demo d=demo(),other=demo();String a=open(d);
+        var deposit=deposit(d,a,25000,"report-deposit");
+        var transfer=read(mvc.perform(transfer(d,a,d.recipient(),7500,"report-transfer")).andExpect(status().isOk()).andReturn());
+        String ref=transfer.get("posting").get("id").asString();
+        String report="/api/reports/transactions",csv=report+".csv";
+        mvc.perform(req(get(report),d.token("reviewer"),null)).andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")))
+            .andExpect(jsonPath("$.totals.depositedMinor").value(25000))
+            .andExpect(jsonPath("$.totals.transferredMinor").value(7500))
+            .andExpect(jsonPath("$.reconciliation.balanced").value(true))
+            .andExpect(jsonPath("$.matchedCount").value(2));
+        mvc.perform(req(get(report).param("kind","TRANSFER").param("query",ref.substring(0,8).toUpperCase()),d.token("reviewer"),null))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.matchedCount").value(1))
+            .andExpect(jsonPath("$.postings[0].id").value(ref)).andExpect(jsonPath("$.totals.depositedMinor").value(25000));
+        var file=mvc.perform(req(get(csv).param("kind","TRANSFER").accept("text/csv"),d.token("reviewer"),null))
+            .andExpect(status().isOk()).andExpect(header().string("Content-Disposition","attachment; filename=\"ledgerbridge-transactions.csv\""))
+            .andExpect(content().contentTypeCompatibleWith("text/csv")).andReturn().getResponse().getContentAsString();
+        assertThat(file.lines().count()).isEqualTo(2);
+        assertThat(file).contains(ref+",TRANSFER,",",7500,USD,").doesNotContain(deposit.get("posting").get("id").asString(),d.token("reviewer"));
+        mvc.perform(req(get(report).param("query",ref),other.token("reviewer"),null))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.matchedCount").value(0)).andExpect(jsonPath("$.totals.depositedMinor").value(0));
+        for (String path:List.of(report,csv)) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(req(get(path),d.token("customer"),null)).andExpect(status().isForbidden());
+            mvc.perform(req(get(path),d.token("recipient"),null)).andExpect(status().isForbidden());
+        }
+        mvc.perform(req(get(report).param("kind","DELETE"),d.token("reviewer"),null)).andExpect(status().isBadRequest());
+        mvc.perform(req(get(csv).param("query","';--").accept("text/csv"),d.token("reviewer"),null))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        mvc.perform(req(delete("/api/demo/sessions/current"),d.token("reviewer"),null)).andExpect(status().isNoContent());
+        mvc.perform(req(get(report),d.token("reviewer"),null)).andExpect(status().isUnauthorized());
+    }
+
+    @Test void reportReadsOneConsistentSnapshotDuringWrites() throws Exception {
+        Demo d=demo();String a=open(d);
+        try(var pool=Executors.newFixedThreadPool(2)){
+            CountDownLatch go=new CountDownLatch(1);
+            Future<?> writer=pool.submit(()->{go.await();for(int i=0;i<12;i++)deposit(d,a,100,"snapshot-"+i);return null;});
+            Future<?> reader=pool.submit(()->{go.await();for(int i=0;i<12;i++){
+                JsonNode report=read(mvc.perform(req(get("/api/reports/transactions"),d.token("reviewer"),null)).andExpect(status().isOk()).andReturn());
+                long count=report.get("matchedCount").asLong();
+                assertThat(report.get("totals").get("depositedMinor").asLong()).isEqualTo(count*100);
+                assertThat(report.get("totals").get("deposits").asLong()).isEqualTo(count);
+                assertThat(report.get("reconciliation").get("postingCount").asLong()).isEqualTo(count);
+                assertThat(report.get("reconciliation").get("balanced").asBoolean()).isTrue();
+            }return null;});
+            go.countDown();writer.get(20,TimeUnit.SECONDS);reader.get(20,TimeUnit.SECONDS);
+        }
+        assertThat(balance(d,"customer")).isEqualTo(1200);
+    }
+
+    @Test void failureAfterBalanceUpdatesRollsBackEntirePostingAndAllowsSameKeyRetry() throws Exception {
+        Demo d=demo();String a=open(d);deposit(d,a,10000,"rollback-seed");
+        // Isolated test database only: simulate a late audit-write failure after both balance updates and posting insertion.
+        db.execute("""
+            CREATE FUNCTION test_fail_transfer_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN IF NEW.action='TRANSFER_POSTED' THEN RAISE EXCEPTION 'test audit failure' USING ERRCODE='23514'; END IF; RETURN NEW; END; $$
+            """);
+        db.execute("CREATE TRIGGER test_fail_transfer_audit BEFORE INSERT ON audit_entries FOR EACH ROW EXECUTE FUNCTION test_fail_transfer_audit()");
+        try {
+            mvc.perform(transfer(d,a,d.recipient(),3500,"rollback-late"))
+                .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.requestId").isNotEmpty());
+            assertThat(balance(d,"customer")).isEqualTo(10000);
+            assertThat(balance(d,"recipient")).isZero();
+            assertThat(db.queryForObject("SELECT count(*) FROM postings",Long.class)).isEqualTo(1);
+            assertThat(db.queryForObject("SELECT transaction_count FROM workspaces",Integer.class)).isEqualTo(1);
+            assertThat(db.queryForObject("SELECT count(*) FROM audit_entries WHERE action='TRANSFER_POSTED'",Long.class)).isZero();
+        } finally {
+            db.execute("DROP TRIGGER test_fail_transfer_audit ON audit_entries");
+            db.execute("DROP FUNCTION test_fail_transfer_audit()");
+        }
+        mvc.perform(transfer(d,a,d.recipient(),3500,"rollback-late")).andExpect(status().isOk()).andExpect(jsonPath("$.replayed").value(false));
+        mvc.perform(transfer(d,a,d.recipient(),3500,"rollback-late")).andExpect(status().isOk()).andExpect(jsonPath("$.replayed").value(true));
+        assertThat(balance(d,"customer")).isEqualTo(6500);assertThat(balance(d,"recipient")).isEqualTo(3500);
+    }
+
+    @Test void transactionQuotaDoesNotBlockIdenticalReplayAndReportIsComplete() throws Exception {
+        Demo d=demo();String a=open(d);
+        for(int i=0;i<100;i++)deposit(d,a,100,"quota-operation-"+i);
+        mvc.perform(req(post("/api/accounts/"+a+"/deposits"),d.token("customer"),Map.of("amountMinor",100))
+            .header("Idempotency-Key","quota-new-operation")).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("WORKSPACE_LIMIT"));
+        mvc.perform(req(post("/api/accounts/"+a+"/deposits"),d.token("customer"),Map.of("amountMinor",100))
+            .header("Idempotency-Key","quota-operation-0")).andExpect(status().isOk()).andExpect(jsonPath("$.replayed").value(true));
+        mvc.perform(req(get("/api/reports/transactions"),d.token("reviewer"),null))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.matchedCount").value(100))
+            .andExpect(jsonPath("$.totals.depositedMinor").value(10000)).andExpect(jsonPath("$.reconciliation.balanced").value(true));
+        assertThat(balance(d,"customer")).isEqualTo(10000);
+    }
+
+    @Test void requestMetricsAreBoundedAndGlobalMetricsNotPublic() throws Exception {
+        Demo d=demo();String a=open(d);
+        String token=d.token("customer");
+        String[] sections=token.split("\\.");
+        sections[2]=(sections[2].startsWith("A")?"B":"A")+sections[2].substring(1);
+        mvc.perform(req(get("/api/accounts"),String.join(".",sections),null)).andExpect(status().isUnauthorized());
+        mvc.perform(req(get("/api/accounts/"+a+"/ledger"),token,null)).andExpect(status().isOk());
+        var timer=metrics.find("ledgerbridge.api.requests").tags("method","GET","route","/api/accounts/{id}/ledger","outcome","2xx").timer();
+        assertThat(timer).isNotNull();assertThat(timer.count()).isGreaterThan(0);
+        assertThat(metrics.getMeters().stream().flatMap(m->m.getId().getTags().stream()).map(t->t.getValue()).toList()).doesNotContain(a,token);
+        mvc.perform(req(get("/actuator/metrics"),d.token("reviewer"),null)).andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP")).andExpect(jsonPath("$.components").doesNotExist());
     }
 }

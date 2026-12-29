@@ -2,11 +2,11 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** private v0.2 review candidate. Spring Boot 4.2.1; 14 automated tests passed, real Docker/Chromium/concurrency checks passed, and the application-image scan detected zero high or critical findings at build time. Public deployment is pending review. Not a production banking system.
+**Status:** private v0.3 candidate pending regression and release-gate verification. The previous v0.2 review build: Spring Boot 4.2.1; 14 automated tests passed, real Docker/Chromium/concurrency checks passed, and the application-image scan detected zero high or critical findings at build time. Public deployment is pending review. Not a production banking system.
 
-![LedgerBridge sandbox: real ledger replay and reconciled fictional balances in the tested v0.2 build](docs/screenshots/ledgerbridge-sandbox.png)
+![Previous tested v0.2 sandbox: real ledger replay and reconciled fictional balances](docs/screenshots/ledgerbridge-sandbox.png)
 
-[See the final review-build validation artifacts](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52546494149) (GitHub sign-in and repository access required during private review).
+[See the previous v0.2 review-build validation artifacts](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52546494149) (GitHub sign-in and repository access required during private review).
 
 ## What it demonstrates
 
@@ -18,7 +18,10 @@ A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated 
 - Idempotent financial operations, replay detection and conflict handling.
 - Audit records committed alongside business changes; reconciliation against ledger entries.
 - Flyway-managed PostgreSQL schema, Swagger/OpenAPI, Docker Compose, and integration tests.
-- A lightweight guided walkthrough that calls the same real HTTP endpoints.
+- Manual and one-click guided walkthroughs that call the same real HTTP endpoints.
+- Reviewer-scoped reporting: consistent workspace totals, filters, reference search and CSV export.
+- Request correlation, bounded-cardinality Micrometer timers, structured completion logs and health diagnostics.
+- Recovery of interrupted financial requests using the original idempotency key, with mutation and refresh outcomes separated.
 
 ## Architecture
 
@@ -91,3 +94,8 @@ A simulated, single-currency, bounded demonstration. No real identity data, paym
 - [Validation](docs/VALIDATION.md)
 - [Quality gates](docs/QUALITY-GATES.md)
 - [Interview guide (Spanish)](docs/INTERVIEW.es.md)
+
+## Operations and delivery
+
+- [Operations and observability](docs/OPERATIONS.md)
+- [Deployment and release checklist](docs/DEPLOYMENT.md)
