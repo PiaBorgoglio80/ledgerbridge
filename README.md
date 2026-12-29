@@ -84,7 +84,7 @@ TEST_DATABASE_PASSWORD=ledgerbridge_test \
 mvn verify
 ```
 
-CI provisions PostgreSQL 16 and Java 21, builds the real Docker Compose stack, verifies the non-root runtime, runs desktop/mobile Chromium and a controlled concurrency smoke, and collects an image vulnerability report. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
+CI provisions Java 21 and an updated PostgreSQL 16 container, builds the real Docker Compose stack, verifies the non-root application and PostgreSQL server processes, runs desktop/mobile Chromium and controlled concurrency, and enforces known high/critical vulnerability scans for both images. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
 
 ## Limitations
 
@@ -94,6 +94,7 @@ A simulated, single-currency, bounded demonstration. No real identity data, paym
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security and demo boundaries](docs/SECURITY.md)
+- [Threat model](docs/THREAT-MODEL.md)
 - [Validation](docs/VALIDATION.md)
 - [Quality gates](docs/QUALITY-GATES.md)
 - [Interview guide (Spanish)](docs/INTERVIEW.es.md)
