@@ -81,3 +81,5 @@ The application-image scan does not cover a hosted environment or the separate P
 ## V0.4 candidate — pending verification
 
 Introduces PostgreSQL RLS on scoped banking tables and the ledger view, transaction-local workspace context, commit-time cached balance and audit checks, narrowly scoped owner cleanup functions, logical backup/restore exercise and clearer browser recovery. The previous v0.3 results remain historical evidence. Do not claim new gates pass until CI runs against this exact runtime.
+
+The first v0.4 run ([52593620032](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52593620032)) ran 21 Maven tests; 20 passed, and the expired-history cleanup test identified an unqualified table reference inside the existing trigger under the new hardened function search path. Corrected before revalidation. The Docker build also required removing its hardcoded v0.3 JAR filename. These failures are not considered release evidence.

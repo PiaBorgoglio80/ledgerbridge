@@ -18,6 +18,21 @@ $$;
 -- security_invoker, ensuring the derived ledger obeys the runtime's RLS.
 ALTER VIEW public.ledger_entries SET (security_invoker = true);
 
+-- The v2 trigger also runs inside the restricted maintenance search path.
+-- Qualify its original table reference so purging cannot resolve another schema.
+CREATE OR REPLACE FUNCTION public.protect_demo_history() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP='UPDATE' THEN
+      RAISE EXCEPTION 'Ledger/audit history is append-only' USING ERRCODE='23514';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.workspaces WHERE id=OLD.workspace_id AND expires_at<now()-interval '5 minutes') THEN
+      RAISE EXCEPTION 'Active demo history cannot be removed' USING ERRCODE='23514';
+    END IF;
+    RETURN OLD;
+END
+$$;
+
 -- No direct runtime DELETE, and no arbitrary expiry update. Privileged
 -- operations are narrowly defined, with a fixed search_path and no dynamic SQL.
 CREATE FUNCTION public.close_scoped_demo_workspace() RETURNS boolean

@@ -9,7 +9,7 @@ WORKDIR /app
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -r ledger && useradd -r -g ledger ledger
-COPY --from=build /src/target/ledgerbridge-0.3.0-SNAPSHOT.jar app.jar
+COPY --from=build /src/target/ledgerbridge.jar app.jar
 USER ledger
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","app.jar"]

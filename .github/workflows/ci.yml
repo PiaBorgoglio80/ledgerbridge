@@ -106,6 +106,19 @@ jobs:
           severity: HIGH,CRITICAL
           scanners: vuln
           output: qa/trivy-report.txt
+      - name: Scan the actual PostgreSQL image for known high or critical vulnerabilities
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: postgres:16-alpine
+          format: table
+          exit-code: '1'
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          scanners: vuln
+          output: qa/trivy-postgres-report.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,6 +127,7 @@ jobs:
             qa/screenshots/
             qa/*-report.json
             qa/trivy-report.txt
+            qa/trivy-postgres-report.txt
       - name: Stop the disposable stack
         if: always()
         run: |

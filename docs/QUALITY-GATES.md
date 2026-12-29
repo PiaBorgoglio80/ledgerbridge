@@ -26,3 +26,5 @@ The review build does not promise financial regulation, production availability,
 - Runtime direct delete/expiry mutation denied; controlled purge checks expiry grace.
 - Logical backup/restore in a separate disposable database and exact invariant/count comparison.
 - Browser: invalid amounts, uncertain outcomes from pre- and post-commit connection interruption, original key visible, definitive insufficient-funds rejection unlocks new movements, refresh balances without another write.
+
+- Enforced high/critical known-vulnerability scan for both actual application and PostgreSQL container images.

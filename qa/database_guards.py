@@ -65,6 +65,11 @@ try:
                   runtime=True).splitlines() == ["1", "0"]
     assert pg(scope(w) + f" SELECT balance_minor FROM accounts WHERE id='{account}'; COMMIT; SELECT count(*) FROM accounts;",
               runtime=True).splitlines() == ["25000", "0"]
+    assert pg(scope(w) + f" UPDATE accounts SET balance_minor=balance_minor+1 WHERE id='{other_account}' RETURNING id; COMMIT;",
+              runtime=True) == ""
+    pg(scope(w) + f" INSERT INTO audit_entries(workspace_id,actor_id,action,subject_id,detail) VALUES ('{w2}','{other['reviewer']['token']['userId']}','TEST','{w2}','must not insert'); COMMIT;",
+       runtime=True, fail="row-level security policy")
+    assert pg(scope(w) + " ROLLBACK; SELECT count(*) FROM accounts;", runtime=True) == "0"
     pg(scope(w) + f" UPDATE accounts SET balance_minor=balance_minor+1 WHERE id='{account}'; COMMIT;",
        runtime=True, fail="Account balance does not match ledger")
     pg(scope(w) + f" DELETE FROM accounts WHERE id='{account}'; COMMIT;", runtime=True, fail="permission denied")
@@ -124,7 +129,7 @@ try:
     assert pg(f"SELECT count(*) FROM workspaces WHERE id='{w2}';") == "0"
     assert pg(f"SELECT count(*) FROM workspaces WHERE id='{w}';") == "1"
     report = {"runtime_rls_unscoped_rows":0,"cross_workspace_rows":0,
-              "ledger_view_scope_enforced":True,"scope_reset_after_commit":True,
+              "ledger_view_scope_enforced":True,"scope_reset_after_commit":True,"scope_reset_after_rollback":True,"cross_workspace_write_denied":True,
               "balance_tampering_rejected":True,"direct_delete_and_expiry_update_denied":True,
               "cleanup_respects_grace_period":True,"backup_restore_exact_summary_match":True,
               "restored_rls_enforced":True,"restored_summary":restored,

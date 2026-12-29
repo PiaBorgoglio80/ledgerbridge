@@ -13,3 +13,5 @@
 
 /qa/*-report.json
 /qa/showcase/
+
+/qa/trivy-postgres-report.txt
