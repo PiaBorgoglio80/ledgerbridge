@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "Apply Flyway privately, smoke-test the public demo, or record a validated showcase"
+        description: "Smoke-test the public demo or record a validated showcase"
         type: choice
-        options: [migrate, smoke, record]
+        options: [smoke, record]
         required: true
       demo_url:
         description: "Public Render origin for smoke or recording (no trailing slash)"
@@ -20,31 +20,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  migrate:
-    if: github.ref == 'refs/heads/main' && inputs.operation == 'migrate' && github.event.repository.private
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build the reviewed application image
-        run: docker build --pull -t ledgerbridge:migration .
-      - name: Apply tracked Flyway migrations once
-        env:
-          DATABASE_URL: ${{ secrets.LEDGERBRIDGE_MIGRATION_JDBC }}
-          DATABASE_USER: ${{ secrets.LEDGERBRIDGE_MIGRATION_USER }}
-          DATABASE_PASSWORD: ${{ secrets.LEDGERBRIDGE_MIGRATION_PASSWORD }}
-        run: |
-          set -eu
-          test -n "$DATABASE_URL" && test -n "$DATABASE_USER" && test -n "$DATABASE_PASSWORD"
-          test "$DATABASE_USER" != ledgerbridge_app
-          case "$DATABASE_URL" in
-            jdbc:postgresql://*?*sslmode=verify-full*) ;;
-            *) echo "Migration requires a direct JDBC endpoint with verified TLS"; exit 1 ;;
-          esac
-          case "$DATABASE_URL" in
-            *-pooler.*) echo "Migrations require a direct endpoint"; exit 1 ;;
-          esac
-          docker run --rm --env DATABASE_URL --env DATABASE_USER --env DATABASE_PASSWORD ledgerbridge:migration --migrate-only
   smoke:
     if: github.ref == 'refs/heads/main' && inputs.operation == 'smoke'
     runs-on: ubuntu-latest

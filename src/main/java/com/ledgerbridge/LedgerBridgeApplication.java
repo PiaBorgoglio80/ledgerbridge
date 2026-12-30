@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 
 @SpringBootApplication
 @EnableScheduling
-@OpenAPIDefinition(info = @Info(title = "LedgerBridge Digital Banking API", version = "0.4", description = "Simulated money and fictional identities only. Use the guided demo to obtain temporary role-scoped credentials."))
+@OpenAPIDefinition(info = @Info(title = "LedgerBridge Digital Banking API", version = "1.0.0", description = "Simulated money and fictional identities only. Use the guided demo to obtain temporary role-scoped credentials."))
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class LedgerBridgeApplication {
     public static void main(String[] args) {

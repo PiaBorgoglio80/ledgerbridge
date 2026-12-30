@@ -5,12 +5,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 BASE = os.environ.get("LEDGERBRIDGE_URL", "http://127.0.0.1:8080")
-OUT = Path("qa/screenshots")
+ENGINE = os.environ.get("LEDGERBRIDGE_BROWSER", "chromium")
+assert ENGINE in {"chromium", "webkit"}, "Unsupported browser engine"
+OUT = Path("qa/screenshots") if ENGINE == "chromium" else Path("qa/screenshots/webkit")
 OUT.mkdir(parents=True, exist_ok=True)
 STEPS = ["Start demo", "Submit", "Approve", "Open account", "Deposit", "Transfer", "Replay", "Verify ledger"]
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = getattr(p, ENGINE).launch()
     page = browser.new_page(viewport={"width": 1440, "height": 1050})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -151,7 +153,7 @@ with sync_playwright() as p:
     expect(page.locator("#message")).to_contain_text("credentials revoked")
     assert not errors, errors
 
-    mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    mobile = browser.new_page(**(p.devices["iPhone 13"] if ENGINE == "webkit" else {"viewport":{"width":390,"height":844},"is_mobile":True,"has_touch":True}))
     mobile.goto(BASE)
     expect(mobile.get_by_role("button", name="Start demo")).to_be_enabled()
     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile page overflows"
@@ -174,4 +176,4 @@ with sync_playwright() as p:
     expect(swagger.get_by_role("button",name="Authorize",exact=True)).to_be_visible()
     browser.close()
 
-print("Browser passed: manual and one-click guides, sandbox errors/replay, lost response and real idempotent recovery, report search/filter/CSV, health, redaction, tabs, revocation, mobile, Swagger.")
+print(f"{ENGINE} browser passed: manual and one-click guides, sandbox errors/replay, lost response and real idempotent recovery, report search/filter/CSV, health, redaction, tabs, revocation, mobile, Swagger.")

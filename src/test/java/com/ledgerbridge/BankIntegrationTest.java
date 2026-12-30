@@ -144,7 +144,7 @@ class BankIntegrationTest {
         mvc.perform(req(get("/api/accounts"),d.token("customer"),null)).andExpect(status().isUnauthorized());
     }
     @Test void openApiAndGuideAvailable() throws Exception {
-        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer")).andExpect(jsonPath("$.info.version").value("1.0.0"));
         mvc.perform(get("/index.html")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Guided walkthrough")));
     }
 
@@ -342,6 +342,52 @@ class BankIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.matchedCount").value(100))
             .andExpect(jsonPath("$.totals.depositedMinor").value(10000)).andExpect(jsonPath("$.reconciliation.balanced").value(true));
         assertThat(balance(d,"customer")).isEqualTo(10000);
+    }
+
+    @Test void rejectedKycCanBeResubmittedButPendingAndApprovedCannot() throws Exception {
+        Demo d=demo();String c=d.token("customer"),r=d.token("reviewer");
+        mvc.perform(req(get("/api/kyc/me"),c,null)).andExpect(status().isNotFound());
+        mvc.perform(req(get("/api/kyc/reviews"),c,null)).andExpect(status().isForbidden());
+        mvc.perform(req(get("/api/kyc/reviews"),r,null)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        JsonNode k=submit(d);String path="/api/kyc/reviews/"+k.get("id").asString()+"/decision";
+        mvc.perform(req(get("/api/kyc/me"),c,null)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"));
+        mvc.perform(req(get("/api/kyc/reviews"),r,null)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(req(post("/api/kyc/submissions"),c,Map.of("reference","DEMO-RETRY"))).andExpect(status().isConflict());
+        mvc.perform(req(post(path),r,Map.of("decision","REJECTED","expectedVersion",1))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
+        mvc.perform(req(post("/api/accounts"),c,null)).andExpect(status().isConflict());
+        mvc.perform(req(post("/api/kyc/submissions"),c,Map.of("reference","DEMO-RETRY"))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(3));
+        mvc.perform(req(post(path),r,Map.of("decision","APPROVED","expectedVersion",2))).andExpect(status().isConflict());
+        mvc.perform(req(post(path),r,Map.of("decision","APPROVED","expectedVersion",3))).andExpect(status().isOk());
+        mvc.perform(req(post("/api/kyc/submissions"),c,Map.of("reference","DEMO-RETRY"))).andExpect(status().isConflict());
+        mvc.perform(req(post("/api/accounts"),c,null)).andExpect(status().isOk());
+        mvc.perform(req(get("/api/kyc/reviews"),r,null)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test void wrongCredentialsInvalidSubjectsAndUnownedAccountsAreDenied() throws Exception {
+        Demo d=demo();String a=open(d);
+        var actor=d.data().get("customer");
+        for(var credentials:List.of(
+            Map.of("email",actor.get("email").asString(),"password","fictional-wrong-value"),
+            Map.of("email","unknown@ledgerbridge.invalid","password","fictional-wrong-value"),
+            Map.of("email",actor.get("email").asString(),"password","é".repeat(40)))) {
+            mvc.perform(post("/api/auth/login").contentType("application/json").content(json.writeValueAsBytes(credentials)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        }
+        var now=java.time.Instant.now();
+        var header=org.springframework.security.oauth2.jwt.JwsHeader.with(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
+        var claims=org.springframework.security.oauth2.jwt.JwtClaimsSet.builder().issuer("ledgerbridge").subject("not-a-uuid")
+            .audience(List.of("ledgerbridge-api")).issuedAt(now).expiresAt(now.plusSeconds(60)).build();
+        var badSubject=encoder.encode(org.springframework.security.oauth2.jwt.JwtEncoderParameters.from(header,claims)).getTokenValue();
+        mvc.perform(req(get("/api/accounts"),badSubject,null)).andExpect(status().isUnauthorized());
+        mvc.perform(req(get("/api/accounts"),d.token("reviewer"),null)).andExpect(status().isForbidden());
+        mvc.perform(req(post("/api/accounts/"+d.recipient()+"/deposits"),d.token("customer"),Map.of("amountMinor",100)).header("Idempotency-Key","unowned-account"))
+            .andExpect(status().isNotFound());
+        mvc.perform(req(get("/api/accounts/"+a+"/ledger"),d.token("recipient"),null)).andExpect(status().isNotFound());
+        mvc.perform(req(get("/api/accounts/not-a-uuid/ledger"),d.token("customer"),null)).andExpect(status().isBadRequest());
+        mvc.perform(req(post("/api/accounts/"+a+"/deposits"),d.token("customer"),Map.of("amountMinor",100))).andExpect(status().isBadRequest());
+        mvc.perform(req(post("/api/accounts/"+a+"/deposits"),d.token("customer"),Map.of("amountMinor",100)).header("Idempotency-Key","short")).andExpect(status().isBadRequest());
+        assertThat(balance(d,"customer")).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM postings",Long.class)).isZero();
     }
 
     @Test void requestMetricsAreBoundedAndGlobalMetricsNotPublic() throws Exception {

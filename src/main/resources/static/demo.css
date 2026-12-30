@@ -105,3 +105,12 @@ button:disabled{color:#566a60}.secondary:disabled{color:#596b61}
 .section-links small{display:block;color:var(--muted);font-size:11px;font-weight:400}
 #sandbox-heading,#report-heading,#operations-heading{scroll-margin-top:22px}
 @media(max-width:590px){.guide-col{gap:12px}.section-links a{min-height:44px}}
+
+/* Mobile input legibility and touch ergonomics (including iOS input zoom). */
+@media(max-width:590px){
+  .steps h3{font-size:13px}
+  .steps p{font-size:11px;line-height:1.45}
+  .steps button{font-size:11px;min-width:65px}
+  .report-filters input,.report-filters select,.transaction-form input,.transaction-form select{font-size:16px}
+  .outline-link{min-height:44px;display:inline-flex;align-items:center}
+}
