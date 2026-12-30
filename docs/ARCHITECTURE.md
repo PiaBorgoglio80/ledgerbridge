@@ -48,3 +48,29 @@ erDiagram
 ```
 
 Audit and posting records have no mutation endpoints. They are temporary demo records, not a legally compliant immutable general ledger. Expired workspace data is deleted by an explicit scheduled job.
+
+## V2 guardrails and reviewer experience
+
+The second migration protects the semantics of each posting at insertion (customer actor, deposit from clearing to its owner, transfer from its owner's account to a customer). Posting and audit history reject ordinary SQL updates and reject deletes until the workspace has expired past the cleanup grace period. These are application-level database guardrails; the database owner can still modify schema or bypass controls. Reconciliation independently detects disagreement between materialized account balances and the posting-derived entries.
+
+The guided interface calls the same API as Swagger, follows the two sides of the most recent posting, retrieves real audit and posting lists, and can replay custom transactions after the initial tour. Session closure expires all three demo roles. A global bounded sliding window caps login/demo requests per process; database admission limits remain the authoritative cross-session capacity check. Request bodies are bounded at 8 KiB and error responses have a server-generated correlation ID.
+
+## Reporting, operational boundaries and recovery (v0.3)
+
+The reporting controller uses the same server-side reviewer identity and workspace scope as reconciliation. A read-only PostgreSQL `REPEATABLE READ` transaction keeps the postings and reconciliation aligned even when another request commits a movement; the finite 100-posting workspace quota makes the report complete without cursor pagination. Totals describe the unfiltered workspace, whereas the rows and CSV honor the selected type and ID fragment. The exported CSV reads a fresh consistent snapshot, so a concurrent posting between viewing and downloading may change the export.
+
+The HTTP layer records request IDs, durations, registered route templates and status classes in Micrometer and structured logs. No token, body, query string, raw dynamic path, or workspace ID is used as a metric dimension. The public health response is intentionally minimal; process-wide metrics are not exposed to demo users. See [operations](OPERATIONS.md).
+
+A database outage returns a retryable 503 with correlation ID. A late database constraint failure rolls back the complete financial transaction and returns a sanitized 500; either result is handled conservatively by the browser. If a response is lost after commit, an identical retry returns the original posting. A known successful write followed by a failed refresh is shown as confirmed but potentially stale, not as a failed transaction.
+
+## Migration and runtime identities
+
+The Compose deployment uses a short-lived Flyway migration process with schema-owner credentials, followed by the HTTP application with a restricted runtime login. The application does not receive the owner credential. SQL grants enumerate the allowed objects and constrain updates to the required mutable columns, while history protections and workspace-scoped queries remain separate layers. The integration test database uses an owner intentionally for fault injection; the actual Compose stack verifies the non-owner role and exercises the API under it.
+
+## Database defence in depth (v0.4)
+
+PostgreSQL RLS protects accounts, KYC cases, postings and audit records; the ledger view uses security-invoker semantics. The service binds an authenticated workspace UUID with a transaction-local setting before any scoped SQL. Reads now have transaction boundaries, including the existing repeatable-read report. The runtime cannot read unscoped banking rows. Identity lookup and workspace admission remain global by design; the migration/test owner bypasses RLS. An arbitrary SQL client holding the runtime credential can set the scope, so these policies guard against forgotten predicates, not total credential compromise.
+
+Deferred constraint triggers independently verify cached balances against journal legs and require a matching posting audit record at commit. A future backend mistake that updates balances without corresponding postings rolls back. Direct expiry updates and deletes are no longer granted to the application: fixed-search-path, narrowly scoped owner functions close the active workspace and purge at most 24 expired demo workspaces after the grace period.
+
+The CI restore exercise pauses the disposable API, dumps PostgreSQL, restores into a separate temporary database, checks exact accounting/history totals and restored RLS, and removes the copy. This is evidence of a reproducible restore, not a hosted backup service or production recovery objective.

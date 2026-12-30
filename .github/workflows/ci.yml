@@ -7,18 +7,6 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: ledgerbridge_test
-          POSTGRES_USER: ledgerbridge
-          POSTGRES_PASSWORD: ledgerbridge_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ledgerbridge -d ledgerbridge_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,36 +14,128 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Start the patched test PostgreSQL image
+        run: |
+          docker build --pull -t ledgerbridge-postgres:test db
+          docker run --rm -d --name ledgerbridge-test-pg -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_DB=ledgerbridge_test -e POSTGRES_USER=ledgerbridge \
+            -e POSTGRES_PASSWORD=ledgerbridge_test ledgerbridge-postgres:test
+          for i in $(seq 1 60); do
+            if docker exec ledgerbridge-test-pg pg_isready -h 127.0.0.1 -U ledgerbridge -d ledgerbridge_test; then break; fi
+            sleep 1
+          done
+          docker exec ledgerbridge-test-pg pg_isready -h 127.0.0.1 -U ledgerbridge -d ledgerbridge_test
       - run: mvn -B -ntp verify
         env:
           TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/ledgerbridge_test
           TEST_DATABASE_USER: ledgerbridge
           TEST_DATABASE_PASSWORD: ledgerbridge_test
-      - name: Install Chromium for browser smoke test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-test-reports
+          path: target/surefire-reports/
+      - name: Stop the test database
+        if: always()
+        run: docker rm -f ledgerbridge-test-pg || true
+  container:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_PASSWORD: local-ci-disposable-db-password
+      APP_DATABASE_PASSWORD: local-ci-disposable-runtime-password
+      JWT_SECRET: local-ci-disposable-signing-key-at-least-32-bytes
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the real Docker Compose stack
+        id: stack
         run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps chromium
-      - name: Exercise real guided demo
-        env:
-          DATABASE_URL: jdbc:postgresql://localhost:5432/ledgerbridge_test
-          DATABASE_USER: ledgerbridge
-          DATABASE_PASSWORD: ledgerbridge_test
-          JWT_SECRET: local-ci-only-key-at-least-thirty-two-bytes
-          DEMO_ENABLED: "true"
-        run: |
-          java -jar target/ledgerbridge-0.1.0-SNAPSHOT.jar > /tmp/ledgerbridge.log 2>&1 &
-          PID=$!
-          trap 'kill "$PID" || true; cat /tmp/ledgerbridge.log' EXIT
-          for i in $(seq 1 45); do
+          docker compose build --pull
+          docker compose up -d
+          for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null; then break; fi
             sleep 1
           done
           curl -fsS http://127.0.0.1:8080/actuator/health
-          python qa/browser_smoke.py
+          test "$(docker compose exec -T api id -u)" != 0
+          test "$(docker compose exec -T postgres awk '/^Uid:/{print $2}' /proc/1/status)" != 0
+          test "$(docker compose exec -T api printenv DATABASE_USER)" = ledgerbridge_app
+          test "$(docker compose exec -T postgres psql -U ledgerbridge -d ledgerbridge -At -v ON_ERROR_STOP=1 -c "
+            SELECT NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
+              AND NOT has_schema_privilege('ledgerbridge_app','public','CREATE')
+              AND NOT has_table_privilege('ledgerbridge_app','postings','UPDATE,TRUNCATE')
+              AND NOT has_table_privilege('ledgerbridge_app','audit_entries','UPDATE,TRUNCATE')
+              AND NOT has_table_privilege('ledgerbridge_app','flyway_schema_history','SELECT')
+              AND NOT has_table_privilege('ledgerbridge_app','accounts','DELETE')
+              AND NOT has_column_privilege('ledgerbridge_app','workspaces','expires_at','UPDATE')
+              AND has_function_privilege('ledgerbridge_app','public.purge_expired_demo_workspaces()','EXECUTE')
+              AND (SELECT relrowsecurity FROM pg_class WHERE oid='public.accounts'::regclass)
+              AND has_table_privilege('ledgerbridge_app','ledger_entries','SELECT')
+              AND has_column_privilege('ledgerbridge_app','accounts','balance_minor','UPDATE')
+              AND NOT has_column_privilege('ledgerbridge_app','accounts','id','UPDATE')
+            FROM pg_roles WHERE rolname='ledgerbridge_app';")" = t
+          echo "Runtime database permissions verified: no schema ownership, history modification or migration access."
+      - name: Install Chromium and accessibility tooling
+        id: chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          npm install --prefix /tmp/ledgerbridge-axe --no-save --no-package-lock axe-core@4.10.3
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Browser and lost-response recovery
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        run: python qa/browser_smoke.py
+      - name: Hosted release smoke against disposable local stack
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/hosted_smoke.py
+      - name: Concurrency smoke
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/concurrency_smoke.py
+      - name: Automated accessibility
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        run: python qa/accessibility_smoke.py
+      - name: Database isolation, accounting guards and backup restore
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/database_guards.py
+      - name: Database outage and recovery
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/resilience_smoke.py
+      - name: Scan the actual application image for known high or critical vulnerabilities
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: ledgerbridge:local
+          format: table
+          exit-code: '1'
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          scanners: vuln
+          output: qa/trivy-report.txt
+      - name: Scan the actual PostgreSQL image for known high or critical vulnerabilities
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: ledgerbridge-postgres:local
+          format: table
+          exit-code: '1'
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          scanners: vuln
+          output: qa/trivy-postgres-report.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-reports
+          name: container-validation
           path: |
-            target/surefire-reports/
             qa/screenshots/
+            qa/*-report.json
+            qa/trivy-report.txt
+            qa/trivy-postgres-report.txt
+      - name: Stop the disposable stack
+        if: always()
+        run: |
+          docker compose logs --tail=100
+          docker compose down -v

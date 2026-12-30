@@ -43,6 +43,7 @@ public class IdentityService {
     public Token token(Identity identity) {
         Instant now=Instant.now();
         var claims=JwtClaimsSet.builder().issuer("ledgerbridge").subject(identity.id().toString())
+            .audience(java.util.List.of("ledgerbridge-api")).id(UUID.randomUUID().toString())
             .issuedAt(now).expiresAt(now.plusSeconds(900)).build();
         String value=encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(),claims)).getTokenValue();
         return new Token(value,"Bearer",identity.role(),identity.id());
