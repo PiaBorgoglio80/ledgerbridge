@@ -4,7 +4,7 @@ COPY pom.xml .
 RUN mvn -B -ntp dependency:go-offline
 COPY src/ src/
 RUN mvn -B -ntp -DskipTests package
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:25-jre-noble
 WORKDIR /app
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
