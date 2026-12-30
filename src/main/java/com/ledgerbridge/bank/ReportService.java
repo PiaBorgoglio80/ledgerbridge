@@ -19,7 +19,9 @@ public class ReportService {
 
     public record Totals(long depositedMinor, long transferredMinor, long deposits, long transfers) {}
     public record Report(Instant generatedAt, String currency, Totals totals, Reconciliation reconciliation,
-                         int matchedCount, List<Posting> postings) {}
+                         int matchedCount, List<Posting> postings) {
+        public Report { postings = List.copyOf(postings); }
+    }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Report snapshot(Identity actor, String kind, String query) {

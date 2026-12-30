@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- Shared, container-managed dependencies, not state supplied by an API caller.
+       Cloning these collaborators would break bean configuration, metrics and transactions. -->
+  <Match>
+    <Class name="com.ledgerbridge.auth.IdentityService"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="db"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.ledgerbridge.bank.BankService"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="db"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.ledgerbridge.bank.DemoService"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="db"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.ledgerbridge.web.RequestGuard"/>
+    <Method name="&lt;init&gt;"/>
+    <Or><Field name="json"/><Field name="metrics"/></Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <!-- Stateless resource server: tokens are accepted only in Authorization headers;
+       no cookie/session authentication. Verified by bearerHeaderIsRequiredEvenWithCookies. -->
+  <Match>
+    <Class name="com.ledgerbridge.auth.SecurityConfig"/>
+    <Method name="security"/>
+    <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+  </Match>
+</FindBugsFilter>

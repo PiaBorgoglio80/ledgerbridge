@@ -390,6 +390,35 @@ class BankIntegrationTest {
         assertThat(db.queryForObject("SELECT count(*) FROM postings",Long.class)).isZero();
     }
 
+    @Test void bearerHeaderIsRequiredEvenWithCookies() throws Exception {
+        Demo d=demo();String a=open(d);
+        var cookie=new jakarta.servlet.http.Cookie("access_token",d.token("customer"));
+        mvc.perform(post("/api/accounts/"+a+"/deposits")
+                .cookie(cookie).cookie(new jakarta.servlet.http.Cookie("JSESSIONID","fake-session"))
+                .header("Origin","https://untrusted.invalid")
+                .header("Idempotency-Key","cookie-only-request")
+                .contentType("application/json").content("{\"amountMinor\":100}"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/accounts/"+a+"/deposits")
+                .cookie(cookie).contentType("application/x-www-form-urlencoded").content("amountMinor=100"))
+            .andExpect(status().isUnsupportedMediaType());
+        assertThat(balance(d,"customer")).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM postings",Long.class)).isZero();
+        deposit(d,a,100,"header-only-request");
+        assertThat(balance(d,"customer")).isEqualTo(100);
+    }
+
+    @Test void reportDefensivelyCopiesPostingList() {
+        var list=new java.util.ArrayList<com.ledgerbridge.bank.BankModels.Posting>();
+        var report=new com.ledgerbridge.bank.ReportService.Report(java.time.Instant.now(),"USD",
+            new com.ledgerbridge.bank.ReportService.Totals(0,0,0,0),null,0,list);
+        var id=UUID.randomUUID();
+        var posting=new com.ledgerbridge.bank.BankModels.Posting(id,"DEPOSIT",id,id,1,java.time.Instant.now());
+        list.add(posting);
+        assertThat(report.postings()).isEmpty();
+        org.junit.jupiter.api.Assertions.assertThrows(UnsupportedOperationException.class,()->report.postings().add(posting));
+    }
+
     @Test void requestMetricsAreBoundedAndGlobalMetricsNotPublic() throws Exception {
         Demo d=demo();String a=open(d);
         String token=d.token("customer");

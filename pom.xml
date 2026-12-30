@@ -43,6 +43,7 @@
         <configuration>
           <effort>Max</effort><threshold>Medium</threshold><xmlOutput>true</xmlOutput>
           <failOnError>true</failOnError>
+          <excludeFilterFile>${project.basedir}/config/spotbugs-exclude.xml</excludeFilterFile>
           <plugins><plugin><groupId>com.h3xstream.findsecbugs</groupId><artifactId>findsecbugs-plugin</artifactId><version>1.14.0</version></plugin></plugins>
         </configuration>
         <executions><execution><id>static-analysis</id><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
