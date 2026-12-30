@@ -27,7 +27,7 @@ jobs:
     env:
       LEDGERBRIDGE_URL: ${{ inputs.demo_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test real hosted API and workspace isolation
         run: python qa/hosted_smoke.py
       - name: Install Chromium
@@ -51,7 +51,7 @@ jobs:
     env:
       LEDGERBRIDGE_URL: ${{ inputs.demo_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify real hosted API before recording
         run: python qa/hosted_smoke.py
       - name: Prepare Chromium and video encoder
