@@ -30,7 +30,7 @@
        no cookie/session authentication. Verified by bearerHeaderIsRequiredEvenWithCookies. -->
   <Match>
     <Class name="com.ledgerbridge.auth.SecurityConfig"/>
-    <Method name="security"/>
+    <Method name="lambda$security$1"/>
     <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
   </Match>
 </FindBugsFilter>
