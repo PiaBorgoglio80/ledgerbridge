@@ -128,3 +128,41 @@ The exact reviewed runtime commit `b873e0d56e75091a992cd8fe22f8c07bd3914bea` pas
 | Evidence | [Hosted JSON report](evidence/hosted/hosted-report.json) · [Hosted report screenshot](screenshots/ledgerbridge-hosted-report.png) · [Hosted sandbox screenshot](screenshots/ledgerbridge-hosted-sandbox.png) · [Hosted mobile screenshot](screenshots/ledgerbridge-hosted-mobile.png) |
 
 The free plans make idle cold starts and quotas material constraints; this is a portfolio demonstration, not a production banking deployment, independent penetration test, or regulatory certification. Do not add real data, synthetic keep-alives or paid resources without owner approval.
+
+## v1.0 verification
+
+The final runtime candidate is commit `7e73e1d51727f29f9f6404ff0c21471d9d21f2bb`. Review the [candidate CI run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52817734553) and the downloadable `integration-test-reports` and `container-validation` artifacts. Maven verification observed:
+
+| Gate | Observed result |
+| --- | --- |
+| Java 21 / PostgreSQL 16 | 25 passed, 0 failures, 0 errors, 0 skipped |
+| JaCoCo lines | 341/369 = 92.4% (gate 75%) |
+| JaCoCo branches | 115/162 = 71.0% (gate 60%) |
+| SpotBugs + FindSecBugs | 0 remaining medium/high findings after six narrowly scoped, reviewed exclusions; see [security notes](SECURITY.md#v10-verification) |
+
+Earlier candidate runs intentionally blocked release when static analysis found mutable report contents and framework-specific warnings. The report now takes a defensive copy, with a regression test. The static-analysis policy documents the exact shared-bean and header-only CSRF exceptions, and a new test verifies that an authentication cookie alone cannot authorize a financial operation. No global detector was disabled.
+
+All three jobs passed on the candidate. The container-validation artifact records:
+
+| Gate | Observed result |
+| --- | --- |
+| Multi-workspace concurrency | 4 isolated workspaces, 16 workers; 240 distinct transfer attempts, 160 accepted and 80 expected insufficient-funds rejections |
+| Same-key retry storm | 32 requests, 4 new postings (one per workspace), 28 replays |
+| Accounting | 43 postings per workspace; customer 75 cents, recipient 4,025 cents; zero net ledger and mismatched accounts in all four |
+| Latency on disposable CI runner | 122.02 ms p95 for distinct transfer attempts, 58.98 ms for identical retries; 281.41 and 401.17 completed requests/s respectively (includes expected 409s; short burst, not production capacity) |
+| PostgreSQL | Query-scope RLS and restricted runtime grants passed; backup/restore exact summary match, 9 workspaces, 26 accounts, 42 postings, 82 audit records, zero net/mismatches/missing audits |
+| Resilience | HTTP 503 during outage, 200 after recovery; original key returned original posting without duplicate debit |
+| Browser | Full Chromium and WebKit workflow, iPhone device emulation, touch targets at 320/390 and reflow/keyboard/reduced motion at 320/390/768 |
+| Automated accessibility | axe-core: zero violations across four initial/completed desktop/mobile states |
+| Known image vulnerabilities | Zero HIGH/CRITICAL findings in the actual application and PostgreSQL images |
+| Current-tree secret scan | Passed |
+
+Selected reports: [Java verification](evidence/v1.0/java-verification.json), [performance](evidence/v1.0/performance-report.json), [database and restore](evidence/v1.0/database-guards-report.json), [outage recovery](evidence/v1.0/resilience-report.json), [usability](evidence/v1.0/usability-report.json), [accessibility](evidence/v1.0/accessibility-report.json), [application scan](evidence/v1.0/trivy-report.txt), [database scan](evidence/v1.0/trivy-postgres-report.txt).
+
+The test does not represent an actual iPhone device, manual accessibility audit, independent penetration test, sustained throughput or production SLA.
+
+### Hosted v1.0.0 release — 30 December 2026
+
+The same runtime commit passed [main CI](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52818540037). Render automatic deployment `dep-dcqlbhcl6qrc73dkujgg` is Live on that commit, and the public OpenAPI JSON independently reported version `1.0.0`. An earlier manual deployment had a delayed startup; the provider reported it live before the public API switched from 0.4. The subsequent automatic deployment of the same commit started successfully and the public version was verified. No credentials, data, hosting plan or runtime protections were changed.
+
+A live interactive browser test against that release completed the entire eight-step guide, confirmed USD 175.00 customer / USD 75.00 recipient, exactly two postings and zero mismatched accounts. Replay did not create another entry. The real reviewer report loaded and its CSV download completed. A $999.00 fictional transfer against the $175.00 account returned HTTP 409 with "Insufficient simulated balance"; balances and posting count remained unchanged. The service diagnostics showed Operational. This is in addition to the independently automated local browser, database and fault-injection checks. The separate [hosted automated smoke run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52820276144) was requested; check its current recorded status before treating that run as additional evidence.

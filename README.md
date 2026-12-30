@@ -2,15 +2,15 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** v0.4 deployed and validated on Render Free + Neon Free PostgreSQL 16. **21/21 automated tests passed** in CI. A separate public-environment smoke test passed the real API and Chromium desktop/mobile flows, including workspace isolation, idempotency, reconciliation, CSV and Swagger. Not a production banking system.
+**Status:** v1.0.0 deployed on Render Free + Neon Free PostgreSQL 16. **25/25 automated tests passed**, with **92.4% line / 71.0% branch coverage**, zero remaining medium/high static-analysis findings after documented scoped exceptions, and zero known high/critical findings in both built images. The live interactive browser walkthrough, replay, rejection and CSV download passed. Not a production banking system.
 
-**[Open the live guided demo](https://ledgerbridge-gyag.onrender.com/) · [Explore Swagger](https://ledgerbridge-gyag.onrender.com/swagger-ui.html) · [Hosted test run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52744462044) · [CI](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52688246148)**
+**[Open the live guided demo](https://ledgerbridge-gyag.onrender.com/) · [Explore Swagger](https://ledgerbridge-gyag.onrender.com/swagger-ui.html) · [Live demo video](https://pia-borgoglio.netlify.app/#ledgerbridge-video) · [Hosted test run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52820276144) · [CI](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52817734553) · [Main CI](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52818540037)**
 
 Free hosting sleeps after inactivity; allow a minute or more for the first request. No sign-up or real identity documents are required. Click **Run guided demo** or complete the eight operations manually.
 
-![LedgerBridge v0.4 — actual hosted transaction report](docs/screenshots/ledgerbridge-hosted-report.png)
+![LedgerBridge — actual hosted transaction report (v0.4 capture; workflow retained in v1.0)](docs/screenshots/ledgerbridge-hosted-report.png)
 
-[Completed browser walkthrough](docs/screenshots/ledgerbridge-hosted-sandbox.png) · [Hosted evidence](docs/VALIDATION.md#hosted-release-validation--30-december-2026) · [Architecture](docs/ARCHITECTURE.md)
+[Completed browser walkthrough](docs/screenshots/ledgerbridge-hosted-sandbox.png) · [Validation evidence](docs/VALIDATION.md#v10-verification) · [Architecture](docs/ARCHITECTURE.md)
 
 ## What it demonstrates
 
@@ -27,6 +27,7 @@ Free hosting sleeps after inactivity; allow a minute or more for the first reque
 - Request correlation, bounded-cardinality Micrometer timers, structured completion logs and health diagnostics.
 - Recovery of interrupted financial requests using the original idempotency key, with mutation and refresh outcomes separated.
 - PostgreSQL row-level security for scoped banking records, deferred balance and audit constraints, restricted expiry cleanup, and disposable backup/restore exercise.
+- Repeatable JaCoCo coverage gates, SpotBugs/FindSecBugs static checks, Trivy secret and container scans, multi-workspace concurrent-transfer validation, and Chromium/WebKit desktop and mobile regression tests.
 
 ## Architecture
 
@@ -86,7 +87,7 @@ TEST_DATABASE_PASSWORD=ledgerbridge_test \
 mvn verify
 ```
 
-CI provisions Java 21 and an updated PostgreSQL 16 container, builds the real Docker Compose stack, verifies the non-root application and PostgreSQL server processes, runs desktop/mobile Chromium and controlled concurrency, and enforces known high/critical vulnerability scans for both images. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
+CI provisions Java 21 and an updated PostgreSQL 16 container, builds the real Docker Compose stack, verifies the non-root application and PostgreSQL server processes, runs desktop/mobile Chromium and WebKit, accessibility and controlled concurrency, and enforces coverage (75% lines, 60% branches), medium/high-priority static analysis, repository-tree secret scanning and known high/critical vulnerability scans for both images. Test scenarios cover KYC role/gate/version, double-entry and idempotency, reconciliation, concurrent retries and overdrafts, insufficient-funds rollback, cross-workspace access, JWT login/expiry and OpenAPI. See [validation status](docs/VALIDATION.md) for executed results. Tests are not evidence of regulatory compliance, real banking security or production capacity.
 
 ## Limitations
 

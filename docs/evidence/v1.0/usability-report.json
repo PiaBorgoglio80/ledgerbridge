@@ -1,0 +1,50 @@
+[
+  {
+    "engine": "chromium",
+    "viewport_width": 320,
+    "initial_reflow": true,
+    "keyboard_skip": true,
+    "reduced_motion": true,
+    "mobile_touch_checks": true
+  },
+  {
+    "engine": "chromium",
+    "viewport_width": 390,
+    "initial_reflow": true,
+    "keyboard_skip": true,
+    "reduced_motion": true,
+    "mobile_touch_checks": true
+  },
+  {
+    "engine": "chromium",
+    "viewport_width": 768,
+    "initial_reflow": true,
+    "keyboard_skip": true,
+    "reduced_motion": true,
+    "mobile_touch_checks": false
+  },
+  {
+    "engine": "webkit",
+    "viewport_width": 320,
+    "initial_reflow": true,
+    "keyboard_skip": true,
+    "reduced_motion": true,
+    "mobile_touch_checks": true
+  },
+  {
+    "engine": "webkit",
+    "viewport_width": 390,
+    "initial_reflow": true,
+    "keyboard_skip": true,
+    "reduced_motion": true,
+    "mobile_touch_checks": true
+  },
+  {
+    "engine": "webkit",
+    "viewport_width": 768,
+    "initial_reflow": true,
+    "keyboard_skip": true,
+    "reduced_motion": true,
+    "mobile_touch_checks": false
+  }
+]

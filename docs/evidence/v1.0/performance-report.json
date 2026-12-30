@@ -1,0 +1,70 @@
+{
+  "environment": "disposable local Docker Compose stack on CI runner",
+  "workspaces": 4,
+  "workers": 16,
+  "unique_attempts_per_workspace": 60,
+  "duplicate_attempts_per_workspace": 8,
+  "unique": {
+    "requests": 240,
+    "elapsed_seconds": 0.853,
+    "requests_per_second": 281.41,
+    "p50_ms": 48.61,
+    "p95_ms": 122.02,
+    "p99_ms": 157.72,
+    "max_ms": 201.69,
+    "status_counts": {
+      "200": 160,
+      "409": 80
+    }
+  },
+  "retries": {
+    "requests": 32,
+    "elapsed_seconds": 0.08,
+    "requests_per_second": 401.17,
+    "p50_ms": 33.56,
+    "p95_ms": 58.98,
+    "p99_ms": 60.2,
+    "max_ms": 60.2,
+    "new_postings": 4,
+    "replays": 28
+  },
+  "reconciliation": [
+    {
+      "workspace": 1,
+      "customer_minor": 75,
+      "recipient_minor": 4025,
+      "postingCount": 43,
+      "netLedgerMinor": 0,
+      "mismatchedAccounts": 0,
+      "balanced": true
+    },
+    {
+      "workspace": 2,
+      "customer_minor": 75,
+      "recipient_minor": 4025,
+      "postingCount": 43,
+      "netLedgerMinor": 0,
+      "mismatchedAccounts": 0,
+      "balanced": true
+    },
+    {
+      "workspace": 3,
+      "customer_minor": 75,
+      "recipient_minor": 4025,
+      "postingCount": 43,
+      "netLedgerMinor": 0,
+      "mismatchedAccounts": 0,
+      "balanced": true
+    },
+    {
+      "workspace": 4,
+      "customer_minor": 75,
+      "recipient_minor": 4025,
+      "postingCount": 43,
+      "netLedgerMinor": 0,
+      "mismatchedAccounts": 0,
+      "balanced": true
+    }
+  ],
+  "scope_note": "Fictional, bounded local workload; no production throughput or SLA claim."
+}

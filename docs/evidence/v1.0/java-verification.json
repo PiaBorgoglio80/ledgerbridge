@@ -1,0 +1,11 @@
+{
+  "commit": "7e73e1d51727f29f9f6404ff0c21471d9d21f2bb",
+  "github_actions_run_id": 52817734553,
+  "tests": {"total": 25, "failures": 0, "errors": 0, "skipped": 0},
+  "jacoco": {
+    "lines": {"covered": 341, "missed": 28, "minimum_ratio": 0.75},
+    "branches": {"covered": 115, "missed": 47, "minimum_ratio": 0.60}
+  },
+  "spotbugs_findsecbugs": {"remaining_medium_high_findings": 0, "reviewed_excluded_warnings": 6},
+  "repository_tree_secret_scan": "passed"
+}

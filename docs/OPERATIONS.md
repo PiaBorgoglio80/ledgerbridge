@@ -29,3 +29,9 @@ A proper deployment would export the in-process metrics over a protected managem
 ## Backup/restore exercise (v0.4)
 
 The disposable CI exercise stops the API to avoid writes and scheduled cleanup during comparison, runs pg_dump in custom format and restores into a separate database on the same test server. It compares workspace/account/posting/audit counts, ledger net, mismatched balances and missing posting audits, tests restored runtime RLS, then deletes the disposable copy and restarts the API. No database dump or credentials are uploaded as artifacts. This tests logical restore, not offsite backup, point-in-time recovery, cross-region resilience or a production recovery SLA.
+
+## Hosted demo monitoring
+
+The Render Free service has `/actuator/health` configured as its health check and service-specific **Only failure notifications** enabled. The provider's Metrics page exposes memory, CPU and bandwidth for the available history; the private service logs are available for request correlation. The application does not expose private global metrics publicly, and no extra paid components or artificial keep-alive requests were added.
+
+For an incident, check the service events, health, deployment commit and metrics; correlate sanitized API log entries by request ID, and run the on-demand hosted smoke workflow after recovery. The notification setting was inspected in the service dashboard; delivery of an alert was not intentionally triggered. This is passive monitoring on a free service, not independent external uptime monitoring or a guaranteed alerting SLA.

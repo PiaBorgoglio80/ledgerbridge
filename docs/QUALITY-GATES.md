@@ -28,3 +28,11 @@ The review build does not promise financial regulation, production availability,
 - Browser: invalid amounts, uncertain outcomes from pre- and post-commit connection interruption, original key visible, definitive insufficient-funds rejection unlocks new movements, refresh balances without another write.
 
 - Enforced high/critical known-vulnerability scan for both actual application and PostgreSQL container images.
+
+## v1.0 quality gates
+
+- JaCoCo covers all application classes. Maven `verify` rejects line coverage below 75% or branch coverage below 60%; the CI report includes package-level counters. These thresholds are a floor, not a substitute for meaningful assertions.
+- SpotBugs with FindSecBugs checks medium/high-priority findings. The checked-in, narrow `config/spotbugs-exclude.xml` documents only constructor injection of shared container-managed collaborators and the intentional stateless, header-only authentication configuration. The cookie-only authentication and form-content tests protect the latter assumption. Report posting lists are defensively copied and tested. Any future cookie authentication requires reevaluating the CSRF decision.
+- Trivy checks the current repository tree for secrets and both actual built images for known HIGH/CRITICAL vulnerabilities. This does not scan every commit in Git history or certify the project.
+- The disposable multi-workspace test uses four isolated demo workspaces, 16 workers, 240 distinct transfer attempts and 32 identical retry requests. Exact acceptance/rejection counts, replay counts, balances, posting counts and reconciliation are asserted; HTTP latencies and completed requests per second are recorded for that run only.
+- Browser tests run the full real workflow in Chromium and WebKit, with a mobile device profile; layout, skip-link focus, minimum touch-target height and reduced motion are checked separately at 320, 390 and 768 CSS pixels. Automated browser emulation is not physical-device or manual assistive-technology testing.
