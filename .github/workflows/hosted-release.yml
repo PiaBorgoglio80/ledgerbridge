@@ -1,0 +1,70 @@
+name: Hosted release operations
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Apply Flyway as the database owner, or smoke-test the public demo"
+        type: choice
+        options: [migrate, smoke]
+        required: true
+      demo_url:
+        description: "Public Render origin for smoke (no trailing slash)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledgerbridge-hosted-release
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'migrate' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the reviewed application image
+        run: docker build --pull -t ledgerbridge:migration .
+      - name: Apply tracked Flyway migrations once
+        env:
+          DATABASE_URL: ${{ secrets.LEDGERBRIDGE_MIGRATION_JDBC }}
+          DATABASE_USER: ${{ secrets.LEDGERBRIDGE_MIGRATION_USER }}
+          DATABASE_PASSWORD: ${{ secrets.LEDGERBRIDGE_MIGRATION_PASSWORD }}
+        run: |
+          set -eu
+          test -n "$DATABASE_URL" && test -n "$DATABASE_USER" && test -n "$DATABASE_PASSWORD"
+          test "$DATABASE_USER" != ledgerbridge_app
+          case "$DATABASE_URL" in
+            jdbc:postgresql://*?*sslmode=verify-full*) ;;
+            *) echo "Migration requires a direct JDBC endpoint with verified TLS"; exit 1 ;;
+          esac
+          case "$DATABASE_URL" in
+            *-pooler.*) echo "Migrations require a direct endpoint"; exit 1 ;;
+          esac
+          docker run --rm --env DATABASE_URL --env DATABASE_USER --env DATABASE_PASSWORD ledgerbridge:migration --migrate-only
+  smoke:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      LEDGERBRIDGE_URL: ${{ inputs.demo_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test real hosted API and workspace isolation
+        run: python qa/hosted_smoke.py
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test browser, lost-response replay, CSV, mobile and Swagger
+        run: python qa/browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-release-validation
+          path: |
+            qa/hosted-report.json
+            qa/screenshots/

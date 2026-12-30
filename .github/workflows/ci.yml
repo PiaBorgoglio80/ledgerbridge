@@ -84,6 +84,9 @@ jobs:
       - name: Browser and lost-response recovery
         if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.chromium.outcome == 'success' }}
         run: python qa/browser_smoke.py
+      - name: Hosted release smoke against disposable local stack
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: python qa/hosted_smoke.py
       - name: Concurrency smoke
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: python qa/concurrency_smoke.py
