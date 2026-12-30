@@ -1,0 +1,17 @@
+{
+  "health": "UP",
+  "workspaces": 2,
+  "isolation": "passed",
+  "permissions": "passed",
+  "same_key_replay": "passed",
+  "overdraft_rejected": true,
+  "customer_balance_minor": 17500,
+  "reconciliation": {
+    "postingCount": 2,
+    "netLedgerMinor": 0,
+    "mismatchedAccounts": 0,
+    "balanced": true
+  },
+  "csv": "passed",
+  "openapi": "passed"
+}

@@ -110,4 +110,21 @@ The next image-hardening run [52595108877](https://github.com/PiaBorgoglio80/led
 
 Raw machine-readable evidence: [database isolation/backup](evidence/v0.4/database-guards-report.json), [concurrency](evidence/v0.4/concurrency-report.json), [resilience](evidence/v0.4/resilience-report.json), [accessibility](evidence/v0.4/accessibility-report.json), [application image scan](evidence/v0.4/trivy-report.txt), [database image scan](evidence/v0.4/trivy-postgres-report.txt). Actual Chromium captures: [completed sandbox](screenshots/ledgerbridge-v04-sandbox.png), [transaction report](screenshots/ledgerbridge-v04-report.png).
 
-These are point-in-time results on a disposable local CI stack, not an independent penetration test, production banking certification, manual accessibility audit, or load/capacity benchmark. RLS protects against missing query scope, not arbitrary SQL with a compromised runtime credential. Hosting, TLS/secret/edge controls in the public environment, deployed smoke tests and owner publication approval are pending. The showreel is intentionally deferred until after the product and hosted demo are reviewed.
+These are point-in-time results on a disposable local CI stack, not an independent penetration test, production banking certification, manual accessibility audit, or load/capacity benchmark. RLS protects against missing query scope, not arbitrary SQL with a compromised runtime credential. The hosted environment was subsequently validated; see the dated results below. Independent security review, manual accessibility audit, and production capacity assessment remain outside scope.
+
+
+## Hosted release validation — 30 December 2026
+
+The exact reviewed runtime commit `b873e0d56e75091a992cd8fe22f8c07bd3914bea` passed [main CI](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52688246148) and the second attempt of the [hosted release workflow](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52744462044) against the public [LedgerBridge demo](https://ledgerbridge-gyag.onrender.com/). The first Render startup exposed a Hikari property-binding problem when extra pool overrides were set; those overrides were removed, retaining the proven application configuration and direct certificate/hostname-verified JDBC connection. The initial hosted smoke attempt timed out during that failed/restarted deployment. The second deployment became healthy, and both hosted workflow steps passed. No application protections were relaxed.
+
+| Hosted gate | Observed result |
+| --- | --- |
+| Flyway | V1–V4 success on Neon PostgreSQL 16; migration owner is separate, runtime role has no elevated membership or DDL |
+| Runtime grants | No direct posting UPDATE, audit TRUNCATE, account DELETE, expiry UPDATE or Flyway history SELECT; scoped tables have RLS; commit-time triggers are deferred |
+| API / health | HTTPS page and database health UP; real KYC, approval, deposit, transfer and reconciliation |
+| Workspace/role isolation | Two independent workspaces; cross-workspace destination and ledger access blocked, customer denied reviewer-only endpoint |
+| Idempotency and accounting | Identical key replay returned same posting; insufficient funds rejected; $175 customer + $75 recipient = $250; 2 postings, 0 mismatched accounts and net ledger 0 |
+| Browser | Chromium manual and one-click guided flow, lost-response safe replay, errors, reporting, CSV, revocation, mobile 390 × 844, Swagger and request redaction passed |
+| Evidence | [Hosted JSON report](evidence/hosted/hosted-report.json) · [Hosted report screenshot](screenshots/ledgerbridge-hosted-report.png) · [Hosted sandbox screenshot](screenshots/ledgerbridge-hosted-sandbox.png) · [Hosted mobile screenshot](screenshots/ledgerbridge-hosted-mobile.png) |
+
+The free plans make idle cold starts and quotas material constraints; this is a portfolio demonstration, not a production banking deployment, independent penetration test, or regulatory certification. Do not add real data, synthetic keep-alives or paid resources without owner approval.

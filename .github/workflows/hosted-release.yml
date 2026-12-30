@@ -3,12 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "Apply Flyway as the database owner, or smoke-test the public demo"
+        description: "Apply Flyway privately, smoke-test the public demo, or record a validated showcase"
         type: choice
-        options: [migrate, smoke]
+        options: [migrate, smoke, record]
         required: true
       demo_url:
-        description: "Public Render origin for smoke (no trailing slash)"
+        description: "Public Render origin for smoke or recording (no trailing slash)"
         required: false
         type: string
 
@@ -68,3 +68,28 @@ jobs:
           path: |
             qa/hosted-report.json
             qa/screenshots/
+
+  record:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'record'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      LEDGERBRIDGE_URL: ${{ inputs.demo_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify real hosted API before recording
+        run: python qa/hosted_smoke.py
+      - name: Prepare Chromium and video encoder
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Record the real guided demo with captions
+        run: python qa/showcase_hosted.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ledgerbridge-hosted-showcase
+          path: |
+            qa/showcase-hosted/LedgerBridge_Demo.mp4
+            qa/showcase-hosted/ledgerbridge-poster.png
+          if-no-files-found: error

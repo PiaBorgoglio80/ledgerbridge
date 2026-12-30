@@ -2,11 +2,15 @@
 
 A Java 21 / Spring Boot portfolio project for exploring an auditable, simulated banking flow. It is entirely independent of any employer, uses fictional identities and funds, and is developed with AI assistance. It does not connect to banks, payment systems, or identity-verification providers.
 
-**Status:** private v0.4 release candidate validated in CI with Java 21, Spring Boot 4.2.1 and PostgreSQL 16. **21/21 automated tests passed**, including live Docker/Chromium, concurrency, database role isolation, commit-time accounting checks, logical restore, outage recovery, accessibility checks and enforced application/database image scans. Public deployment and owner review remain pending. Not a production banking system.
+**Status:** v0.4 deployed and validated on Render Free + Neon Free PostgreSQL 16. **21/21 automated tests passed** in CI. A separate public-environment smoke test passed the real API and Chromium desktop/mobile flows, including workspace isolation, idempotency, reconciliation, CSV and Swagger. Not a production banking system.
 
-![LedgerBridge v0.4 — real reconciled transaction report](docs/screenshots/ledgerbridge-v04-report.png)
+**[Open the live guided demo](https://ledgerbridge-gyag.onrender.com/) · [Explore Swagger](https://ledgerbridge-gyag.onrender.com/swagger-ui.html) · [Hosted test run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52744462044) · [CI](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52688246148)**
 
-[See the full guided demo and transaction sandbox](docs/screenshots/ledgerbridge-v04-sandbox.png) · [CI run](https://github.com/PiaBorgoglio80/ledgerbridge/actions/runs/52595476881) · [Validation results and preserved reports](docs/VALIDATION.md#final-v04-validation--29-december-2026) (GitHub access required during private review).
+Free hosting sleeps after inactivity; allow a minute or more for the first request. No sign-up or real identity documents are required. Click **Run guided demo** or complete the eight operations manually.
+
+![LedgerBridge v0.4 — actual hosted transaction report](docs/screenshots/ledgerbridge-hosted-report.png)
+
+[Completed browser walkthrough](docs/screenshots/ledgerbridge-hosted-sandbox.png) · [Hosted evidence](docs/VALIDATION.md#hosted-release-validation--30-december-2026) · [Architecture](docs/ARCHITECTURE.md)
 
 ## What it demonstrates
 
